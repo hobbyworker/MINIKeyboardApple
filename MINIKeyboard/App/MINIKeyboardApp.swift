@@ -51,7 +51,7 @@ struct MINIKeyboardApp: App {
         .defaultSize(width: 760, height: 420)
 
         Window(Text("Settings"), id: PreferenceView.windowID) {
-            PreferenceView()
+            PreferenceView(extraPanes: Self.extraPanes)
                 .preferredColorScheme(appearance.colorScheme)
                 .westernDigits()
         }
@@ -59,6 +59,11 @@ struct MINIKeyboardApp: App {
         .defaultPosition(.center)
         // Not listed in the Window menu — Settings… opens it.
         .commandsRemoved()
+    }
+
+    /// Settings' panes from outside the repository — whatever this build was compiled with (`BrandComposition`).
+    @MainActor private static var extraPanes: [ExtraPane] {
+        BrandComposition.extraPaneProvider?.panes(in: ExtraPaneContext(appName: AppDisplayName.current)) ?? []
     }
 }
 

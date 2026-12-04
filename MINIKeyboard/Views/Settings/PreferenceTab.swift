@@ -38,17 +38,32 @@ enum PreferenceTab: String, CaseIterable, Identifiable {
 
 /// A pane's name beside its picture on a colored tile.
 struct PreferenceLabel: View {
-    let tab: PreferenceTab
+    private let title: Text
+    private let systemImage: String
+    private let color: Color
+
+    init(tab: PreferenceTab) {
+        title = Text(tab.title)
+        systemImage = tab.systemImage
+        color = tab.color
+    }
+
+    /// A pane from outside the repository — its title already in the app's language, so not looked up again.
+    init(pane: ExtraPane) {
+        title = Text(verbatim: pane.title)
+        systemImage = pane.systemImage
+        color = pane.color
+    }
 
     var body: some View {
         Label {
-            Text(tab.title)
+            title
         } icon: {
-            Image(systemName: tab.systemImage)
+            Image(systemName: systemImage)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 22, height: 22)
-                .background(RoundedRectangle(cornerRadius: 5).fill(tab.color.gradient))
+                .background(RoundedRectangle(cornerRadius: 5).fill(color.gradient))
         }
     }
 }

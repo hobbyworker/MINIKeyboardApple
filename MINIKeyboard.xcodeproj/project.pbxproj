@@ -229,6 +229,10 @@
 				vi,
 				"zh-Hant",
 				ar,
+				nl,
+				sv,
+				tr,
+				hi,
 			);
 			mainGroup = 4D4B10000000000000000701;
 			minimizedProjectReferenceProxies = 1;

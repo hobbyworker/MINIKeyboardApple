@@ -11,6 +11,12 @@ import Domain
 public final class KeyboardEditorViewModel {
     public private(set) var activity: Activity?
     public private(set) var notice: Notice?
+    /// How many saves a keyboard on USB took while the app ran — not the simulator's, and not one that read back
+    /// differently or couldn't be checked: what a build may count.
+    public private(set) var keyboardSaves = 0
+    /// The simulator's saves count too — for trying what a build says after a few saves without a keyboard. The app turns
+    /// it on in a debug build started with `-CountSimulatorSaves YES` only.
+    @ObservationIgnored public var countsSimulatorSaves = false
     /// A switch to another keyboard the user asked for, waiting for them to agree that the changes not saved go.
     public private(set) var pendingSwitch: KeyboardSwitch?
     /// The layout sheet is up — on its own when a keyboard that can't say its shape needs one set.
@@ -248,7 +254,9 @@ public final class KeyboardEditorViewModel {
         case .success(.saved(let saved, let check)):
             configuration = saved
             switch check {
-            case .notChecked, .matched: show(.saved(simulated: activeSimulatorID != nil))
+            case .notChecked, .matched:
+                show(.saved(simulated: activeSimulatorID != nil))
+                if activeSimulatorID == nil || countsSimulatorSaves { keyboardSaves += 1 }
             case .differs: show(.savedButDiffers)
             case .couldNotCheck: show(.savedButUnchecked)
             }

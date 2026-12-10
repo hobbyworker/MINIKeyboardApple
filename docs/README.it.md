@@ -11,7 +11,7 @@
 
 <p align="center"><a href="https://mini-kb.hobbyworker.me/it/">Sito web</a> · <a href="https://hobbyworker.me/it/projects/minikeyboard/">Blog</a> · <a href="mailto:support@hobbyworker.me">Contatti</a></p>
 
-<p align="center"><a href="../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ar.md">العربية</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.es-419.md">Español (Latinoamérica)</a> · <a href="README.fr.md">Français</a> · <a href="README.id.md">Bahasa Indonesia</a> · <b>Italiano</b> · <a href="README.ja.md">日本語</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.ru.md">Русский</a> · <a href="README.th.md">ไทย</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+<p align="center"><a href="../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ar.md">العربية</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.es-419.md">Español (Latinoamérica)</a> · <a href="README.fr.md">Français</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <b>Italiano</b> · <a href="README.ja.md">日本語</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.ru.md">Русский</a> · <a href="README.sv.md">Svenska</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 
 Un’app per macOS che scrive le impostazioni dei tasti su piccole tastiere macro USB – quelle in commercio
 che vanno da una sola manopola fino a 21 tasti, con al massimo quattro manopole. Per ogni azione di un tasto o
@@ -35,9 +35,10 @@ riceve, tra queste disposizioni, quella che scegli tu. L’app del produttore no
 stesso strumento non ne disegna la forma, quindi la sua forma reale non è nota: indichi all’app quanti tasti e
 manopole ha e quanti tasti ci sono in una riga, e l’app ne disegna una disposizione ordinata.
 
-L’app è disponibile in 18 lingue – inglese, coreano, giapponese, cinese (semplificato e tradizionale), tedesco, spagnolo
-(Spagna e America Latina), francese, italiano, portoghese (Brasile e Portogallo), polacco, russo, indonesiano,
-vietnamita, thailandese e arabo – e segue le impostazioni della lingua di macOS. Nelle altre lingue appare in inglese.
+L’app è disponibile in 22 lingue – inglese, coreano, giapponese, cinese (semplificato e tradizionale), tedesco, spagnolo
+(Spagna e America Latina), francese, italiano, olandese, portoghese (Brasile e Portogallo), polacco, russo, svedese,
+turco, indonesiano, vietnamita, thailandese, hindi e arabo – e segue le impostazioni della lingua di macOS. Nelle altre
+lingue appare in inglese.
 
 Il codice sorgente di questo repository è distribuito con licenza MIT. Alcune parti dell’app distribuita non
 fanno parte di questo codice: il nome e l’icona. L’icona in alto è mostrata solo a titolo illustrativo: non è
@@ -45,7 +46,7 @@ coperta dalla licenza MIT e non è inclusa nelle build ottenute da questo reposi
 
 ## macOS, Windows, Linux e il web
 
-MINIKeyboard esiste in quattro edizioni costruite sulle stesse regole – gli stessi comandi, le stesse 18 lingue. Le tre app gestiscono le stesse tastiere, e l’edizione web, che funziona nel browser, tutte tranne la `1189:8890`.
+MINIKeyboard esiste in quattro edizioni costruite sulle stesse regole – gli stessi comandi, le stesse 22 lingue. Le tre app gestiscono le stesse tastiere, e l’edizione web, che funziona nel browser, tutte tranne la `1189:8890`.
 
 | Repository | GitHub |
 |---|---|
@@ -130,7 +131,7 @@ ogni risposta.
 5. **Salva** (⌘S) scrive ciò che è cambiato. **Leggi** (⌘R) recupera le impostazioni attuali da una tastiera
    che consente di rileggerle.
 
-Nelle **Impostazioni** (⌘,) scegli la lingua dell’interfaccia (una delle 18, oppure quella del sistema) e
+Nelle **Impostazioni** (⌘,) scegli la lingua dell’interfaccia (una delle 22, oppure quella del sistema) e
 l’aspetto chiaro o scuro; in Informazioni trovi la versione e le licenze open source. Con un feed degli
 aggiornamenti (vedi sopra), **Cerca aggiornamenti…** si trova subito sotto Impostazioni… nel menu dell’app.
 
@@ -156,7 +157,7 @@ MINIKeyboard/
 ├── App/                   punto d’ingresso e menu dell’app, la composition root (l’unico file che vede Domain e DataLayer), aggiornamenti (Sparkle), licenze
 ├── Views/                 SwiftUI (importa solo Presentation) – la tastiera così com’è posizionata, le pagine delle azioni, il foglio della disposizione, il registro dispositivo; Settings/
 ├── Resources/Licenses/    licenze open source, mostrate in Impostazioni ▸ Informazioni
-└── Localizable.xcstrings  en (testo originale), ar, de, es, es-419, fr, id, it, ja, ko, pl, pt-BR, pt-PT, ru, th, vi, zh-Hans, zh-Hant
+└── Localizable.xcstrings  en (testo originale), ar, de, es, es-419, fr, hi, id, it, ja, ko, nl, pl, pt-BR, pt-PT, ru, sv, th, tr, vi, zh-Hans, zh-Hant
 MINIKeyboard-Info.plist    le chiavi Info.plist che Xcode non sa generare – il feed e la chiave di Sparkle, la riga del copyright
 MINIKeyboardTests/         l’interruttore degli aggiornamenti, le licenze e il menu dell’app
 ```

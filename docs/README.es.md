@@ -11,7 +11,7 @@
 
 <p align="center"><a href="https://mini-kb.hobbyworker.me/es/">Sitio web</a> · <a href="https://hobbyworker.me/es/projects/minikeyboard/">Blog</a> · <a href="mailto:support@hobbyworker.me">Contacto</a></p>
 
-<p align="center"><a href="../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ar.md">العربية</a> · <a href="README.de.md">Deutsch</a> · <b>Español</b> · <a href="README.es-419.md">Español (Latinoamérica)</a> · <a href="README.fr.md">Français</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.ru.md">Русский</a> · <a href="README.th.md">ไทย</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+<p align="center"><a href="../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ar.md">العربية</a> · <a href="README.de.md">Deutsch</a> · <b>Español</b> · <a href="README.es-419.md">Español (Latinoamérica)</a> · <a href="README.fr.md">Français</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.ru.md">Русский</a> · <a href="README.sv.md">Svenska</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 
 Una app para macOS que escribe la configuración de las teclas en pequeños teclados de macros USB. Se venden en
 muchos tamaños: desde los que solo tienen un botón giratorio hasta los de 21 teclas, con hasta cuatro botones
@@ -37,9 +37,10 @@ el `1189:8890` y su propia herramienta no dibuja ninguna forma, así que no se s
 tú indicas cuántas teclas y botones giratorios tiene y cuántas teclas hay en cada fila, y la app los dibuja tal
 cual, bien ordenados.
 
-La app está disponible en 18 idiomas: inglés, coreano, japonés, chino (simplificado y tradicional), alemán, español
-(España y Latinoamérica), francés, italiano, portugués (Brasil y Portugal), polaco, ruso, indonesio, vietnamita,
-tailandés y árabe. Sigue la configuración de idioma de macOS; en cualquier otro idioma, aparece en inglés.
+La app está disponible en 22 idiomas: inglés, coreano, japonés, chino (simplificado y tradicional), alemán, español
+(España y Latinoamérica), francés, italiano, neerlandés, portugués (Brasil y Portugal), polaco, ruso, sueco, turco,
+indonesio, vietnamita, tailandés, hindi y árabe. Sigue la configuración de idioma de macOS; en cualquier otro idioma,
+aparece en inglés.
 
 El código fuente de este repositorio tiene licencia MIT. Algunas partes de la app que se distribuye —su nombre y su
 icono— no están incluidas en este código. El icono de arriba se muestra solo como referencia: no está cubierto por
@@ -47,7 +48,7 @@ la licencia MIT y la app que compiles desde este repositorio no lo incluye.
 
 ## macOS, Windows, Linux y la web
 
-MINIKeyboard tiene cuatro ediciones hechas con las mismas reglas: los mismos comandos y los mismos 18 idiomas. Las tres apps admiten los mismos teclados, y la edición web, que funciona en el navegador, todos menos el `1189:8890`.
+MINIKeyboard tiene cuatro ediciones hechas con las mismas reglas: los mismos comandos y los mismos 22 idiomas. Las tres apps admiten los mismos teclados, y la edición web, que funciona en el navegador, todos menos el `1189:8890`.
 
 | Repositorio | GitHub |
 |---|---|
@@ -132,7 +133,7 @@ respuestas.
 5. **Guardar** (⌘S) escribe lo que ha cambiado. **Leer** (⌘R) trae la configuración actual de los teclados que
    permiten leerla.
 
-En **Ajustes** (⌘,) eliges el idioma de la interfaz (uno de los 18 o el del sistema) y el modo claro u oscuro, y en
+En **Ajustes** (⌘,) eliges el idioma de la interfaz (uno de los 22 o el del sistema) y el modo claro u oscuro, y en
 Acerca de ves la versión y las licencias de código abierto. Si hay un feed de actualizaciones (ver arriba),
 **Buscar actualizaciones…** aparece justo debajo de Ajustes… en el menú de la app.
 
@@ -158,7 +159,7 @@ MINIKeyboard/
 ├── App/                   punto de entrada y menús de la app, la raíz de composición (composition root, el único archivo que ve Domain y DataLayer), actualizaciones (Sparkle), licencias
 ├── Views/                 SwiftUI (solo importa Presentation) — el teclado tal como está colocado, las páginas de acciones, la hoja de disposición, el registro del dispositivo; Settings/
 ├── Resources/Licenses/    licencias de código abierto, que se muestran en Ajustes ▸ Acerca de
-└── Localizable.xcstrings  en (original), ar, de, es, es-419, fr, id, it, ja, ko, pl, pt-BR, pt-PT, ru, th, vi, zh-Hans, zh-Hant
+└── Localizable.xcstrings  en (original), ar, de, es, es-419, fr, hi, id, it, ja, ko, nl, pl, pt-BR, pt-PT, ru, sv, th, tr, vi, zh-Hans, zh-Hant
 MINIKeyboard-Info.plist    las claves de Info.plist que Xcode no puede generar — el feed y la clave de Sparkle, la línea de copyright
 MINIKeyboardTests/         el interruptor de actualizaciones, las licencias y el menú de la app
 ```

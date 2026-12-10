@@ -4,14 +4,32 @@ import Presentation
 /// The main window: the keyboard on top, what to give the selected key below.
 struct ContentView: View {
     @Environment(KeyboardEditorViewModel.self) private var editor
+    @Environment(\.openWindow) private var openWindow
+    /// What the build says when a keyboard took a save, or nothing (`ExtraPaneProvider`): given a way to open one of
+    /// Settings' panes and a way to take the line down.
+    var afterSave: @MainActor (
+        _ openPane: @escaping @MainActor (String) -> Void, _ close: @escaping @MainActor () -> Void
+    ) -> AnyView? = { _, _ in nil }
+    /// The build's button right of Save, or nothing (`ExtraPaneProvider`): given a way to open one of Settings' panes.
+    var headerButton: @MainActor (_ openPane: @escaping @MainActor (String) -> Void) -> AnyView? = { _ in nil }
+    /// The line under the header until it is closed.
+    @State private var savedLine: AnyView?
 
     var body: some View {
         @Bindable var editor = editor
         VStack(spacing: 0) {
-            HeaderBar()
+            HeaderBar(trailing: headerButton(openPane))
             if editor.activeSimulatorID != nil {
                 SimulatorBar()
             } else {
+                Divider()
+            }
+            if let savedLine {
+                savedLine
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.bar)
                 Divider()
             }
             KeyboardCanvas()
@@ -38,6 +56,11 @@ struct ContentView: View {
                 .padding(.top, 60)
                 .animation(.snappy, value: editor.notice)
         }
+        .onChange(of: editor.keyboardSaves) {
+            if let line = afterSave(openPane, { savedLine = nil }) {
+                savedLine = line
+            }
+        }
         // Only with a keyboard to choose for — an empty sheet has no way out.
         .sheet(isPresented: Binding(get: { editor.isChoosingLayout && editor.hasLayout },
                                     set: { editor.isChoosingLayout = $0 })) {
@@ -52,6 +75,12 @@ struct ContentView: View {
         } message: {
             Text("Changes you haven’t saved will be lost.")
         }
+    }
+
+    /// Settings on the pane named `id`, whether or not the window is open already — as About opens on its pane.
+    private func openPane(_ id: String) {
+        UserDefaults.standard.set(id, forKey: PreferenceView.tabSelectionKey)
+        openWindow(id: PreferenceView.windowID)
     }
 }
 

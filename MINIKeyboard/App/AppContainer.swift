@@ -36,6 +36,11 @@ final class AppContainer {
             observeAttachedKeyboards: ObserveAttachedKeyboardsUseCase(repository: connection),
             selectKeyboard: SelectKeyboardUseCase(repository: connection))
         deviceLog = DeviceLogViewModel(log: DeviceLogUseCase(repository: log))
+        #if DEBUG
+        // `-CountSimulatorSaves YES`: the simulator's saves count too — for trying what a build does after a save without
+        // a keyboard.
+        editor.countsSimulatorSaves = UserDefaults.standard.bool(forKey: "CountSimulatorSaves")
+        #endif
         editor.start()
         deviceLog.start()
     }

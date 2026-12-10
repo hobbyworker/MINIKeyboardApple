@@ -1,9 +1,10 @@
 import SwiftUI
 import Presentation
 
-/// The keyboard's state, the layer, and reading and saving.
+/// The keyboard's state, the layer, and reading and saving — and a button of the build's after Save, if it has one.
 struct HeaderBar: View {
     @Environment(KeyboardEditorViewModel.self) private var editor
+    var trailing: AnyView?
 
     var body: some View {
         @Bindable var editor = editor
@@ -30,17 +31,51 @@ struct HeaderBar: View {
                 .help(Text("Read from Keyboard"))
                 .disabled(!editor.canRead)
             }
-            Button {
-                Task { await editor.save() }
-            } label: {
-                Label("Save", systemImage: "square.and.arrow.up")
+            SameSizeRow(spacing: 16) {
+                Button {
+                    Task { await editor.save() }
+                } label: {
+                    Label("Save", systemImage: "square.and.arrow.up")
+                }
+                .help(Text("Save to Keyboard"))
+                .buttonStyle(.borderedProminent)
+                .disabled(!editor.isReady || !editor.hasUnsavedChanges)
+                if let trailing {
+                    trailing
+                }
             }
-            .help(Text("Save to Keyboard"))
-            .buttonStyle(.borderedProminent)
-            .disabled(!editor.isReady || !editor.hasUnsavedChanges)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 10)
+    }
+}
+
+/// Save and the build's button after it, side by side at one size — the larger one's (Save's, with its word). A view
+/// that shows nothing takes no room and no spacing.
+private struct SameSizeRow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (cell, count) = measure(subviews)
+        guard count > 0 else { return .zero }
+        return CGSize(width: cell.width * CGFloat(count) + spacing * CGFloat(count - 1), height: cell.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (cell, _) = measure(subviews)
+        var x = bounds.minX
+        for subview in subviews {
+            let shown = subview.sizeThatFits(.unspecified) != .zero
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+                          proposal: shown ? ProposedViewSize(cell) : .zero)
+            if shown { x += cell.width + spacing }
+        }
+    }
+
+    private func measure(_ subviews: Subviews) -> (cell: CGSize, count: Int) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }.filter { $0 != .zero }
+        let cell = sizes.reduce(CGSize.zero) { CGSize(width: max($0.width, $1.width), height: max($0.height, $1.height)) }
+        return (cell, sizes.count)
     }
 }
 

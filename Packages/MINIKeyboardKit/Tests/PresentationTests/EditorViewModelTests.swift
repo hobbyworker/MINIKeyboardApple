@@ -586,6 +586,7 @@ struct EditorViewModelTests {
         #expect(editor.notice == .saved(simulated: false))
         #expect(device.reads == readsOnConnect + 1)
         #expect(!editor.hasUnsavedChanges)
+        #expect(editor.keyboardSaves == 1)
 
         device.keeps = { $0 == .keys(KeyMacro([KeyStroke(key: 0x06)])) ? .unassigned : $0 }
         editor.press(Self.c)
@@ -603,6 +604,41 @@ struct EditorViewModelTests {
         await editor.save()
         #expect(editor.notice == .savedButUnchecked)
         #expect(!editor.hasUnsavedChanges)
+        // Neither save that read back differently nor the one that couldn't be checked counts.
+        #expect(editor.keyboardSaves == 1)
+    }
+
+    /// A save a keyboard on USB took counts — what a build may count; nothing to save, and the
+    /// simulator's saves, don't.
+    @Test func savesAKeyboardTookAreCounted() async {
+        let editor = editor()
+        connection.continuation.yield(.connected(Self.k8890))
+        await settle(editor) { editor.isReady }
+        #expect(editor.keyboardSaves == 0)
+        editor.setLightingMode(1)
+        await editor.save()
+        #expect(editor.notice == .saved(simulated: false))
+        #expect(editor.keyboardSaves == 1)
+        await editor.save()
+        #expect(editor.notice == .nothingToSave)
+        #expect(editor.keyboardSaves == 1)
+
+        await editor.selectSimulator(Self.simulated8890.id)
+        connection.continuation.yield(.connected(Self.k8890))
+        await settle(editor) { editor.isReady && editor.activeSimulatorID != nil }
+        editor.setLightingMode(2)
+        await editor.save()
+        #expect(editor.notice == .saved(simulated: true))
+        #expect(editor.keyboardSaves == 1)
+
+        // A debug build's try counts them as a keyboard's — the same saves, nothing more.
+        editor.countsSimulatorSaves = true
+        await editor.save()
+        #expect(editor.notice == .nothingToSave)
+        editor.setLightingMode(1)
+        await editor.save()
+        #expect(editor.notice == .saved(simulated: true))
+        #expect(editor.keyboardSaves == 2)
     }
 
     /// An editor on a keyboard of its own, connected to `keyboard`, for tests that try several.

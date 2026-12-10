@@ -11,7 +11,7 @@
 
 <p align="center"><a href="https://mini-kb.hobbyworker.me/ar/">الموقع</a> · <a href="https://hobbyworker.me/ar/projects/minikeyboard/">المدونة</a> · <a href="mailto:support@hobbyworker.me">التواصل</a></p>
 
-<p align="center"><a href="../README.md">English</a> · <a href="README.ko.md">한국어</a> · <b>العربية</b> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.es-419.md">Español (Latinoamérica)</a> · <a href="README.fr.md">Français</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.ru.md">Русский</a> · <a href="README.th.md">ไทย</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+<p align="center"><a href="../README.md">English</a> · <a href="README.ko.md">한국어</a> · <b>العربية</b> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.es-419.md">Español (Latinoamérica)</a> · <a href="README.fr.md">Français</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.ru.md">Русский</a> · <a href="README.sv.md">Svenska</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 
 تطبيق لنظام macOS يكتب إعدادات المفاتيح على لوحات مفاتيح الماكرو الصغيرة بمنفذ USB — وهي اللوحات التي تُباع بدءًا من مقبض
 واحد فقط وحتى 21 مفتاحًا، وبما يصل إلى أربعة مقابض. ولكل مفتاح ولكل إجراء من إجراءات المقبض (التدوير إلى اليسار، والضغط،
@@ -34,16 +34,17 @@
 الشركة المصنعة لوحة `1189:8890`، ولا ترسم أداتها الخاصة أي شكل، لذا فشكلها الحقيقي غير معروف: تُخبر أنت التطبيق بعدد
 مفاتيحها ومقابضها وبعدد المفاتيح في كل صف، فيرسمها بترتيب منظم وفق ذلك.
 
-يتوفر التطبيق بـ 18 لغة — الإنجليزية، والكورية، واليابانية، والصينية (المبسطة والتقليدية)، والألمانية، والإسبانية
-(إسبانيا وأمريكا اللاتينية)، والفرنسية، والإيطالية، والبرتغالية (البرازيل والبرتغال)، والبولندية، والروسية،
-والإندونيسية، والفيتنامية، والتايلاندية، والعربية — ويتبع إعدادات اللغة في macOS. ويظهر بالإنجليزية في اللغات الأخرى.
+يتوفر التطبيق بـ 22 لغة — الإنجليزية، والكورية، واليابانية، والصينية (المبسطة والتقليدية)، والألمانية، والإسبانية
+(إسبانيا وأمريكا اللاتينية)، والفرنسية، والإيطالية، والهولندية، والبرتغالية (البرازيل والبرتغال)، والبولندية، والروسية،
+والسويدية، والتركية، والإندونيسية، والفيتنامية، والتايلاندية، والهندية، والعربية — ويتبع إعدادات اللغة في macOS. ويظهر
+بالإنجليزية في اللغات الأخرى.
 
 الشيفرة المصدرية في هذا المستودع مرخّصة بترخيص MIT. وبعض أجزاء التطبيق الموزَّع ليست ضمن هذه الشيفرة — اسمه وأيقونته.
 والأيقونة المعروضة في الأعلى للاطلاع فقط: لا يشملها ترخيص MIT، ولا تتضمنها البنيات التي تُنشأ من هذا المستودع.
 
 ## على macOS وWindows وLinux والويب
 
-يتوفر MINIKeyboard في أربع نسخ مبنية على القواعد نفسها — الأوامر نفسها، واللغات الـ 18 نفسها. وتدعم التطبيقات الثلاثة لوحات المفاتيح نفسها، أما نسخة الويب، التي تعمل في المتصفح، فتدعمها جميعًا ما عدا `1189:8890`.
+يتوفر MINIKeyboard في أربع نسخ مبنية على القواعد نفسها — الأوامر نفسها، واللغات الـ 22 نفسها. وتدعم التطبيقات الثلاثة لوحات المفاتيح نفسها، أما نسخة الويب، التي تعمل في المتصفح، فتدعمها جميعًا ما عدا `1189:8890`.
 
 | المستودع | GitHub |
 |---|---|
@@ -122,7 +123,7 @@ cp Signing.xcconfig.example Signing.xcconfig
    - **التأخير** — في البرنامج الثابت الذي يحفظ فترات الانتظار.
 5. يكتب الأمر **حفظ** (⌘S) ما تغيّر. ويطلب الأمر **قراءة** (⌘R) من لوحة المفاتيح التي تدعم القراءة ما تحمله من إعدادات.
 
-في **الإعدادات** (⌘,) تختار لغة الواجهة (واحدة من اللغات الـ 18، أو لغة النظام) والمظهر الفاتح أو الداكن، وفيها قسم
+في **الإعدادات** (⌘,) تختار لغة الواجهة (واحدة من اللغات الـ 22، أو لغة النظام) والمظهر الفاتح أو الداكن، وفيها قسم
 «حول» الذي يعرض الإصدار وتراخيص البرامج مفتوحة المصدر. وعند وجود موجز للتحديثات (انظر أعلاه)، يظهر
 **التحقق من وجود تحديثات…** مباشرةً تحت «الإعدادات…» في قائمة التطبيق.
 
@@ -146,7 +147,7 @@ MINIKeyboard/
 ├── App/                   نقطة دخول التطبيق وقوائمه، وجذر التركيب (composition root — الملف الوحيد الذي يرى Domain وDataLayer)، والتحديثات (Sparkle)، والتراخيص
 ├── Views/                 SwiftUI (يستورد Presentation فقط) — لوحة المفاتيح كما هي موضوعة، وصفحات الإجراءات، وورقة التخطيط، وسجل الجهاز؛ Settings/
 ├── Resources/Licenses/    تراخيص البرامج مفتوحة المصدر، وتظهر في الإعدادات ▸ حول
-└── Localizable.xcstrings  en (اللغة المصدر)، ar، de، es، es-419، fr، id، it، ja، ko، pl، pt-BR، pt-PT، ru، th، vi، zh-Hans، zh-Hant
+└── Localizable.xcstrings  en (اللغة المصدر)، ar، de، es، es-419، fr، hi، id، it، ja، ko، nl، pl، pt-BR، pt-PT، ru، sv، th، tr، vi، zh-Hans، zh-Hant
 MINIKeyboard-Info.plist    مفاتيح Info.plist التي لا يستطيع Xcode توليدها — موجز Sparkle ومفتاحه، وسطر حقوق النشر
 MINIKeyboardTests/         مبدّل التحديثات، والتراخيص، وقائمة التطبيق
 ```

@@ -65,10 +65,13 @@ dilerseniz uygulama menüsünden **Güncellemeleri Denetle…** komutunu da seç
 
 - macOS 14.0 (Sonoma) veya sonrası
 - `1189:8890` klavyesi hiçbir izin gerektirmez: uygulama, klavyenin yapılandırma arabirimine USB üzerinden doğrudan yazar
-  ve yazdıklarınızı asla okumaz.
+  ve yazdıklarınızı asla okumaz. Tek istisna, açık olduğu sürece **Klavyeyle Yaz** özelliğidir.
 - Diğer klavyeler, üreticinin uygulamasında olduğu gibi ilk USB arabirimleri üzerinden yapılandırılır. macOS bu arabirimi
   bir klavye olarak gördüğünde, onu bir uygulamaya ancak o uygulamaya Giriş İzleme izni verildikten sonra açar; o zamana
   kadar uygulama bunu bildirir ve Gizlilik ve Güvenlik ayarlarını açmayı önerir.
+- Erişilebilirlik izni isteğe bağlıdır: yalnızca **Klavyeyle Yaz** özelliğinin ⌘Tab ve ⌘Space gibi macOS’in kendine
+  ayırdığı kısayolları da alması içindir. Uygulama bunu asla kendiliğinden istemez; **Ayarlar ▸ İzinler**, iznin nasıl
+  verileceğini macOS sürümünüzün kullandığı adla gösterir.
 
 ## Derleme
 
@@ -116,11 +119,17 @@ kimlikleri, eski firmware). **Pencere ▸ Aygıt Günlüğü**, yazılan her rap
    için tuş sayısı, satır başına tuş ve döner düğme sayısı) ve klavyenin önünüzde nasıl durduğunu seçmeniz istenir.
    Uygulama ikisini de o USB kimliği için hatırlar. Bunları daha sonra **Şekil…** ve **Döndür** (⌘T) ile
    değiştirebilirsiniz; şeklini bildiren bir klavye yalnızca döndürülebilir.
-3. Bir katman seçin, ardından klavye üzerinde tuşu ya da döner düğme eylemini seçin.
+3. Bir katman seçin, ardından klavye üzerinde tuşu ya da döner düğme eylemini seçin. Bir tuşu ya da döner düğme eylemini
+   başka birinin üzerine sürükleyerek ikisinin yerini değiştirin. Birden fazlasını seçmek için boş bir yerden sürükleyin,
+   ardından birini sürükleyerek hepsini taşıyın.
 4. Ona bir eylem atayın:
    - **Tuşlar** — niteleme tuşlarını (⌃ ⌥ ⇧ ⌘ ve sağdakileri) basılı tutun, ardından tuşlara tıklayın; her tıklama bir
      tuş vuruşu ekler. **Yalnızca Niteleme Tuşları**, tuşu bir niteleme tuşuna dönüştürür. **QWERTY**, tuşları tam
      boyutlu bir klavyedeki gibi, **ABC** ise gruplar hâlinde dizer; yalnızca klavyenin kabul ettiği tuşlara tıklanabilir.
+   - **Klavyeyle Yaz**, **QWERTY** ve **ABC** yanında — tuşlara tıklamak yerine kendi klavyenizde basın. Basılı tuttuğunuz
+     niteleme tuşları da eklenir; yalnızca niteleme tuşlarına basmak, tuşu bir niteleme tuşuna dönüştürür. Açıkken
+     kısayollar uygulamaya değil, tuşa gider. Erişilebilirlik izniyle (bkz. Gereksinimler) ⌘Tab, ⌘Space ve macOS’in kendine
+     ayırdığı diğer kısayollar da tuşa gider.
    - **Çoklu Ortam**, **Fare** — tuşun önceki işlevinin yerini alır.
    - **LED** — katmanın ışıkları; yeni firmware’de bir renk vermek için 1–16 numaralı tuşlardan birini seçin.
    - **Gecikme** — beklemeleri saklayan firmware’de.
@@ -130,11 +139,22 @@ kimlikleri, eski firmware). **Pencere ▸ Aygıt Günlüğü**, yazılan her rap
 bölümünde sürüm ve açık kaynak lisansları yer alır. Bir güncelleme beslemesi varsa (yukarıya bakın),
 **Güncellemeleri Denetle…** uygulama menüsünde Ayarlar… öğesinin hemen altında bulunur.
 
-**Ayarlar ▸ Genel ▸ Firmware Hatası Önlemleri** altındaki **Aydınlatma değiştirildikten sonra tuş tekrarını önle**
+**Ayarlar ▸ Klavyeler** altında, bağladığınız her klavye için seçenekler vardır. Aynı bilgiyi bildiren klavyeler bunları
+paylaşır.
+
+**Ayarlar ▸ Klavyeler ▸ Firmware Hatası Önlemleri** altındaki **Aydınlatma değiştirildikten sonra tuş tekrarını önle**
 seçeneği varsayılan olarak açıktır. `1189:8890` klavyesinin firmware’i, aydınlatma kaydedildikten sonra bir tuşun ilk tuş
 vuruşunu durmadan tekrarlar (üreticinin yazılımında da aynısı olur); bu yüzden uygulama, aydınlatmadan sonra içinde hiç tuş
 olmayan bir kaydetme komutu daha gönderir. Seçenek kapalıyken uygulama yalnızca üreticinin yazılımının gönderdiklerini
 gönderir. Bu klavye ayrıca çıkarıldığında aydınlatma ayarını da unutur.
+
+`1189:8890` için **F13–F24** ve **Diğer çoklu ortam tuşları**, üreticinin yazılımında olmayan tuşları ekler. Rapor Kimliği
+3 olan bir klavyede denenmişlerdir ve orada baştan açıktırlar. Rapor Kimliği 0 ya da 2 olduğunda F13–F24 denenmemiştir ve
+başlangıçta kapalıdır; diğer çoklu ortam tuşları ise eklenemez.
+
+Türünü bildiren bir klavyede **İletişim**, uygulamanın onunla nasıl iletişim kuracağını belirler. **Otomatik**, bildirilen
+türe uyar ve henüz denenmemiş bir türe iki yolla da sorar; **Eski** ve **Standart** bunlardan birini sabitler. Tuşlar doğru
+okunmuyor ya da kaydedilmiyorsa başka bir seçeneği deneyin. Bu ayar **Klavye Bilgileri** (ⓘ) içinde de vardır.
 
 ## Yapı
 
@@ -167,4 +187,4 @@ Swift 6 altında sıfır uyarı esastır. Uyarılar kapatılmaz, düzeltilir.
   gösterir.
 - Aynı anda tek bir klavye açıktır. Birden fazla klavye takılıysa bağlantı durumunun yanındaki düğmeyle hangisinin
   açılacağı seçilir; uygulama son seferde seçileni, o yoksa bulduğu ilk klavyeyi (önce `1189:8890`) açar.
-- Fare hareketi ve sürükleme sunulmaz.
+- Bir tuşa fareyi hareket ettirme ya da sürükleme atanamaz.

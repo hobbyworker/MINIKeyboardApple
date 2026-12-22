@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Presentation
 
@@ -44,6 +45,10 @@ private struct KeysPage: View {
     @Environment(KeyboardEditorViewModel.self) private var editor
     /// Empty until the user picks one.
     @AppStorage("keyArrangement") private var storedArrangement = ""
+    @Environment(\.openWindow) private var openWindow
+    /// Whether the shortcuts macOS keeps for itself come here too while keys are typed — read again whenever the
+    /// permission may have changed.
+    @State private var systemShortcutsAllowed = SystemShortcuts.areAllowed
 
     private var arrangement: Binding<KeyArrangement> {
         Binding(
@@ -52,6 +57,7 @@ private struct KeysPage: View {
     }
 
     var body: some View {
+        @Bindable var editor = editor
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
@@ -62,6 +68,12 @@ private struct KeysPage: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
+                    Toggle(isOn: $editor.isTypingKeys) {
+                        Label("Type on Keyboard", systemImage: editor.isTypingKeys ? "keyboard.fill" : "keyboard")
+                    }
+                    .toggleStyle(.button)
+                    .tint(editor.isTypingKeys ? .red : nil)
+                    .help(Text("Keys you press on your keyboard are added to the selected key."))
                     Spacer()
                     Button("Modifiers Only") { editor.assignHeldModifiers() }
                         .buttonStyle(KeyCapStyle(minHeight: 26))
@@ -69,15 +81,55 @@ private struct KeysPage: View {
                         .disabled(editor.heldModifiers.isEmpty)
                         .help(Text("Makes the key hold these modifiers, as a modifier key does."))
                 }
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if editor.isTypingKeys {
+                    Text("Press keys on your keyboard to add them to the selected key, with any modifiers held. Modifiers pressed alone make it a modifier key. While this is on, your keyboard’s shortcuts don’t reach the app.")
+                        .font(.caption)
+                        .foregroundStyle(Color.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !systemShortcutsAllowed {
+                        systemShortcutsNote
+                    }
+                } else {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             switch arrangement.wrappedValue {
             case .qwerty: FullKeyboardKeys()
             case .alphabetical: GroupedKeys()
             }
+        }
+        .background {
+            KeyCapture(isActive: editor.isTypingKeys && editor.isReady,
+                       keyDown: { editor.typed(keyCode: $0, modifierFlags: $1) },
+                       flagsChanged: { editor.typedModifiersChanged(keyCode: $0, modifierFlags: $1) },
+                       focusLost: { editor.typedFocusLost() })
+        }
+        .onDisappear { editor.isTypingKeys = false }
+        .onChange(of: editor.isTypingKeys) { systemShortcutsAllowed = SystemShortcuts.areAllowed }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            systemShortcutsAllowed = SystemShortcuts.areAllowed
+        }
+    }
+
+    /// Only says what doesn't come here, and where to read about the permission that would let it — no warning: the
+    /// permission is the user's choice.
+    private var systemShortcutsNote: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Shortcuts macOS keeps for itself, such as ⌘Tab (switch apps) and ⌘Space (Spotlight), don’t come here. Choose them from the keys below.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            #if !APP_STORE
+            Button("Type Them Here Too…") {
+                SystemShortcutsPermissionView.isRequested = true
+                openWindow(id: SystemShortcutsPermissionView.windowID)
+            }
+                .buttonStyle(.link)
+                .font(.caption)
+            #endif
         }
     }
 

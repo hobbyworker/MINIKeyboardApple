@@ -13,6 +13,7 @@ final class AppContainer {
     init() {
         let log = DeviceLogStore()
         let profiles = UserDefaultsLayoutProfiles()
+        let options = UserDefaultsKeyboardOptions()
         let connection: any KeyboardConnectionRepository
         let device: any KeyboardDeviceRepository
         // The keyboard on USB or a simulated one, switched from the Simulator menu.
@@ -20,22 +21,24 @@ final class AppContainer {
         connection = source
         let keyboardDevice = KeyboardDevice(source: source, log: log)
         let keyboardSource = KeyboardSourceUseCase(repository: source)
-        // Settings ▸ General ▸ Firmware Workarounds.
-        keyboardDevice.preventsLightingKeyRepeat = { LightingKeyRepeatToggle.isOn }
         device = keyboardDevice
 
         editor = KeyboardEditorViewModel(
             observeConnection: ObserveConnectionUseCase(repository: connection),
             retryConnection: RetryConnectionUseCase(repository: connection),
-            identifyKeyboard: IdentifyKeyboardUseCase(repository: device),
+            identifyKeyboard: IdentifyKeyboardUseCase(repository: device, options: options),
             resolveLayout: ResolveLayoutUseCase(profiles: profiles),
             chooseLayout: ChooseLayoutUseCase(profiles: profiles),
             readKeyboard: ReadKeyboardUseCase(repository: device),
             saveKeyboard: SaveKeyboardUseCase(repository: device),
             keyboardSource: keyboardSource,
             observeAttachedKeyboards: ObserveAttachedKeyboardsUseCase(repository: connection),
-            selectKeyboard: SelectKeyboardUseCase(repository: connection))
+            selectKeyboard: SelectKeyboardUseCase(repository: connection),
+            keyboardOptions: KeyboardOptionsUseCase(repository: options))
         deviceLog = DeviceLogViewModel(log: DeviceLogUseCase(repository: log))
+        // Settings ▸ Keyboards ▸ the 1189:8890's Firmware Workarounds, for the keyboard connected.
+        let editor = editor
+        keyboardDevice.preventsLightingKeyRepeat = { editor.preventsLightingKeyRepeat }
         #if DEBUG
         // `-CountSimulatorSaves YES`: the simulator's saves count too — for trying what a build does after a save without
         // a keyboard.

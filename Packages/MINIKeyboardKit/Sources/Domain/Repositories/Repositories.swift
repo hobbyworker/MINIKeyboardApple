@@ -35,6 +35,10 @@ public protocol KeyboardDeviceRepository: Sendable {
     func readActions(layer: Int, format: RecordFormat, layout: KeyboardLayout)
         async throws(KeyboardDeviceError) -> LayerRead
 
+    /// Asks for the first layer's records in `format` and waits for the answers as a read does, keeping none: how far
+    /// the keyboard answered. A legacy firmware may answer only its own read, a standard one part of the legacy read.
+    func readAnswer(in format: RecordFormat) async throws(KeyboardDeviceError) -> ReadAnswer
+
     /// `action` as the keyboard's records of `format` hold it — what reading it back gives. Nil when the records
     /// can't hold it.
     func storedForm(of action: KeyAction, format: RecordFormat) -> KeyAction?
@@ -52,6 +56,16 @@ public protocol KeyboardDeviceRepository: Sendable {
 public protocol LayoutProfileRepository: Sendable {
     func profile(for keyboard: USBIdentity) -> LayoutProfile?
     func save(_ profile: LayoutProfile, for keyboard: USBIdentity)
+}
+
+/// Each keyboard's options (`KeyboardModel`), and the keyboards connected before.
+public protocol KeyboardOptionsRepository: Sendable {
+    /// What is kept for `model`, and for anything not kept what it starts with (`KeyboardOptions.defaults`).
+    func options(for model: KeyboardModel) -> KeyboardOptions
+    func save(_ options: KeyboardOptions, for model: KeyboardModel)
+    /// The keyboards connected at least once, in no particular order.
+    func knownModels() -> [KeyboardModel]
+    func remember(_ model: KeyboardModel)
 }
 
 /// The reports exchanged with the keyboard, for the device log.

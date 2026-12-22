@@ -53,16 +53,28 @@ public struct RetryConnectionUseCase: Sendable {
 /// Settles the commands a newly connected keyboard takes. The 8890's report ID is in its descriptor, so it
 /// is asked nothing; a 884x keyboard is asked who it is, up to `attempts` times, and one that never
 /// answers is written in the `FE` form.
+///
+/// One that answers is talked to in the format the user chose for it (`KeyboardOptions.recordFormat`), or by its type.
+/// A type the app hasn't been tried on may not mean what the rule says — a legacy firmware that answers 77 — so the
+/// keyboard is asked for a read in the type's format and, when it doesn't answer, in the other; it is talked to in the
+/// one it answers. When it answers neither, the type's format stands.
 public struct IdentifyKeyboardUseCase: Sendable {
     private let repository: any KeyboardDeviceRepository
+    private let options: (any KeyboardOptionsRepository)?
     private let attempts: Int
 
-    public init(repository: any KeyboardDeviceRepository, attempts: Int = 3) {
+    public init(repository: any KeyboardDeviceRepository, options: (any KeyboardOptionsRepository)? = nil, attempts: Int = 3) {
         self.repository = repository
+        self.options = options
         self.attempts = max(attempts, 1)
     }
 
-    public func execute(_ keyboard: ConnectedKeyboard) async throws(KeyboardDeviceError) -> KeyboardIdentification {
+    /// `options`, when given, says what the user chose in place of the options this was made with — a simulated
+    /// keyboard's, kept apart from a real one's.
+    public func execute(
+        _ keyboard: ConnectedKeyboard, options override: (any KeyboardOptionsRepository)? = nil
+    ) async throws(KeyboardDeviceError) -> KeyboardIdentification {
+        let options = override ?? options
         switch keyboard.family {
         case .k8890:
             return KeyboardIdentification(commands: .packets(reportID: keyboard.reportID), identity: nil)
@@ -70,13 +82,51 @@ public struct IdentifyKeyboardUseCase: Sendable {
             for _ in 0..<attempts {
                 do {
                     if let identity = try await repository.askIdentity() {
-                        return KeyboardIdentification(commands: .records(identity.recordFormat), identity: identity)
+                        return try await settleFormat(of: identity, usb: keyboard.usb, options: options)
                     }
                 } catch .invalidReply {
                     continue
                 }
             }
             return KeyboardIdentification(commands: .records(.unidentified), identity: nil)
+        }
+    }
+
+    private func settleFormat(
+        of identity: KeyboardIdentity, usb: USBIdentity, options: (any KeyboardOptionsRepository)?
+    ) async throws(KeyboardDeviceError) -> KeyboardIdentification {
+        let model = KeyboardModel.identified(usb: usb, identity: identity)
+        switch options?.options(for: model).recordFormat ?? .automatic {
+        case .legacy:
+            return KeyboardIdentification(commands: .records(.legacy), identity: identity, settlement: .chosen)
+        case .standard:
+            return KeyboardIdentification(commands: .records(.standard), identity: identity, settlement: .chosen)
+        case .automatic where identity.isKnownType:
+            return KeyboardIdentification(commands: .records(identity.recordFormat), identity: identity)
+        case .automatic:
+            // The 514C:8850 answers part of the legacy read too, though it takes standard records: a part doesn't settle
+            // the format until the other one has been asked.
+            var best = (format: identity.recordFormat, records: 0)
+            for format in [identity.recordFormat, identity.otherRecordFormat] {
+                let answer = try await answer(in: format)
+                if answer.records > best.records { best = (format, answer.records) }
+                if answer.isWhole {
+                    best = (format, answer.records)
+                    break
+                }
+            }
+            return KeyboardIdentification(
+                commands: .records(best.format), identity: identity, settlement: best.records > 0 ? .answered : .unanswered)
+        }
+    }
+
+    /// A keyboard that answers nothing, or nothing readable, doesn't take the format; one that can't be written to
+    /// can't be identified either.
+    private func answer(in format: RecordFormat) async throws(KeyboardDeviceError) -> ReadAnswer {
+        do {
+            return try await repository.readAnswer(in: format)
+        } catch .noReply, .invalidReply {
+            return .nothing
         }
     }
 }

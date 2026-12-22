@@ -2,18 +2,27 @@ import SwiftUI
 
 /// The Settings panes, with their names, pictures and colors.
 enum PreferenceTab: String, CaseIterable, Identifiable {
-    case general, ui, about
+    case general, keyboards, permissions, ui, about
 
     var id: String { rawValue }
 
-    /// The everyday panes, above a divider. General holds what the app sends a keyboard, and the update
-    /// check in a build with updates.
-    @MainActor static var primary: [PreferenceTab] { [.general, .ui] }
+    /// The everyday panes, above a divider. General holds the update check, so a build without updates has none;
+    /// Keyboards holds what the app sends each keyboard; Permissions, what macOS lets the app do — not in the App Store
+    /// build (`PermissionsPane`).
+    @MainActor static var primary: [PreferenceTab] {
+        #if APP_STORE
+        [.keyboards, .ui]
+        #else
+        Updates.isAvailable ? [.general, .keyboards, .permissions, .ui] : [.keyboards, .permissions, .ui]
+        #endif
+    }
     static let secondary: [PreferenceTab] = [.about]
 
     var title: LocalizedStringKey {
         switch self {
         case .general: "General"
+        case .keyboards: "Keyboards"
+        case .permissions: "Permissions"
         case .ui: "UI"
         case .about: "About"
         }
@@ -22,6 +31,8 @@ enum PreferenceTab: String, CaseIterable, Identifiable {
     fileprivate var systemImage: String {
         switch self {
         case .general: "gearshape.fill"
+        case .keyboards: "keyboard.fill"
+        case .permissions: "lock.fill"
         case .ui: "paintbrush.fill"
         case .about: "info"
         }
@@ -30,6 +41,8 @@ enum PreferenceTab: String, CaseIterable, Identifiable {
     fileprivate var color: Color {
         switch self {
         case .general: .blue
+        case .keyboards: .green
+        case .permissions: .orange
         case .ui: .pink
         case .about: .gray
         }

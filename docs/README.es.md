@@ -67,10 +67,13 @@ por sí sola (Ajustes ▸ General), y también puedes buscarlas tú con **Buscar
 
 - macOS 14.0 (Sonoma) o posterior
 - El `1189:8890` no necesita ningún permiso: la app escribe directamente por USB en su interfaz de configuración y
-  nunca lee lo que tecleas.
+  nunca lee lo que tecleas. La única excepción es **Escribir con el teclado**, mientras esté activado.
 - Los demás teclados se configuran a través de su primera interfaz USB, como hace la app del fabricante. Si macOS
   considera esa interfaz un teclado, solo la abre a las apps que tienen permiso de Monitorización de los
   dispositivos de entrada. Hasta que se concede, la app te lo indica y te ofrece abrir Privacidad y seguridad.
+- El permiso de Accesibilidad es opcional: solo sirve para que **Escribir con el teclado** reciba también los atajos
+  que macOS se reserva, como ⌘Tab y ⌘Space. La app nunca lo pide por su cuenta; **Ajustes ▸ Permisos** explica cómo
+  concederlo, con el nombre que le da tu macOS.
 
 ## Compilación
 
@@ -121,12 +124,19 @@ respuestas.
    para el `1189:8890`, el número de teclas, de teclas por fila y de botones giratorios— y cómo está colocado delante
    de ti. La app recuerda ambas cosas para ese ID USB. Más adelante puedes cambiarlas con **Forma…** y **Girar**
    (⌘T). Un teclado que indica su forma solo se puede girar.
-3. Elige una capa y, en el dibujo del teclado, una tecla o una acción de un botón giratorio.
+3. Elige una capa y, en el dibujo del teclado, una tecla o una acción de un botón giratorio. Arrastra una tecla o una
+   acción de un botón giratorio sobre otra para intercambiarlas. Arrastra desde un espacio vacío para seleccionar
+   varias y, después, arrastra una de ellas para moverlas todas.
 4. Asígnale una acción:
    - **Teclas** — mantén pulsadas las teclas de modificación (⌃ ⌥ ⇧ ⌘ y las de la derecha) y haz clic en las
      teclas; cada clic añade una pulsación. **Solo modificadores** convierte la tecla en una tecla de modificación.
      **QWERTY** coloca las teclas como en un teclado completo y **ABC**, por grupos. Solo puedes hacer clic en las
      teclas que admite el teclado.
+   - **Escribir con el teclado**, junto a **QWERTY** y **ABC** — pulsa las teclas en tu propio teclado en lugar de
+     hacer clic en ellas. Se incluyen los modificadores que mantengas pulsados y, si pulsas solo modificadores, la
+     tecla se convierte en una tecla de modificación. Mientras esté activado, los atajos van a la tecla, no a la app.
+     Con el permiso de Accesibilidad (consulta Requisitos), también van a la tecla ⌘Tab, ⌘Space y los demás atajos
+     que macOS se reserva.
    - **Multimedia**, **Ratón** — sustituyen lo que hacía la tecla.
    - **LED** — la iluminación de la capa. En el firmware nuevo, elige una de las teclas 1–16 para darle un color.
    - **Demora** — en el firmware que guarda las demoras.
@@ -137,12 +147,23 @@ En **Ajustes** (⌘,) eliges el idioma de la interfaz (uno de los 22 o el del si
 Acerca de ves la versión y las licencias de código abierto. Si hay un feed de actualizaciones (ver arriba),
 **Buscar actualizaciones…** aparece justo debajo de Ajustes… en el menú de la app.
 
-En **Ajustes ▸ General ▸ Soluciones para fallos del firmware**, **Evitar la repetición de teclas tras cambiar
-la iluminación** está activado de forma predeterminada. El firmware del `1189:8890` repite sin parar el primer
-carácter de una tecla después de guardar la iluminación (el software del fabricante hace lo mismo), así que la
-app envía una orden de guardado más, sin ninguna tecla, después de la iluminación. Si lo desactivas, la app
-envía solo lo mismo que el software del fabricante. Además, este teclado olvida su iluminación al
-desconectarlo.
+**Ajustes ▸ Teclados** tiene opciones para cada teclado que hayas conectado. Los teclados que indican lo mismo las
+comparten.
+
+En **Ajustes ▸ Teclados ▸ Soluciones para fallos del firmware**, **Evitar la repetición de teclas tras cambiar la
+iluminación** está activado de forma predeterminada. El firmware del `1189:8890` repite sin parar el primer carácter
+de una tecla después de guardar la iluminación (el software del fabricante hace lo mismo), así que la app envía una
+orden de guardado más, sin ninguna tecla, después de la iluminación. Si lo desactivas, la app envía solo lo mismo que
+el software del fabricante. Además, este teclado olvida su iluminación al desconectarlo.
+
+En el `1189:8890`, **F13–F24** y **Más teclas multimedia** añaden teclas que el software del fabricante no ofrece. Se
+han probado en un teclado con el ID de informe 3, donde están activadas desde el principio. Con el ID de informe 0 o
+2, F13–F24 no se han probado y empiezan desactivadas, y las demás teclas multimedia no se pueden añadir.
+
+En un teclado que indica su tipo, **Comunicación** define cómo habla la app con él. **Automático** sigue el tipo
+indicado y pregunta de las dos maneras a un tipo que aún no se ha probado; **Antiguo** y **Estándar** fijan una de
+ellas. Si las teclas no se leen o no se guardan bien, prueba otra opción. También está en **Información del teclado**
+(ⓘ).
 
 ## Estructura
 
@@ -178,4 +199,4 @@ El objetivo es cero advertencias con Swift 6. Las advertencias se corrigen, no s
 - Un teclado abierto cada vez. Si hay varios conectados, el botón junto al estado de conexión elige
   cuál; la app abre el que se eligió la última vez o, si no, el primero que encuentra, empezando por
   un `1189:8890`.
-- No hay acciones para mover el ratón ni para arrastrar.
+- Una tecla no puede mover el ratón ni arrastrar.

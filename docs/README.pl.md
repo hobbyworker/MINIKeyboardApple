@@ -67,11 +67,15 @@ a możesz też sprawdzić je ręcznie poleceniem **Sprawdź uaktualnienia…** w
 
 - macOS 14.0 (Sonoma) lub nowszy
 - Klawiatura `1189:8890` nie wymaga żadnych uprawnień: aplikacja zapisuje dane bezpośrednio przez USB w interfejsie
-  konfiguracyjnym tej klawiatury i nigdy nie odczytuje tego, co piszesz.
+  konfiguracyjnym tej klawiatury i nigdy nie odczytuje tego, co piszesz. Jedynym wyjątkiem jest funkcja **Pisz na
+  klawiaturze**, gdy jest włączona.
 - Pozostałe klawiatury są konfigurowane przez pierwszy interfejs USB, tak jak robi to aplikacja producenta. Jeśli
   macOS traktuje ten interfejs jako klawiaturę, udostępnia go tylko aplikacjom, którym zezwolono na Monitorowanie
   wprowadzania. Dopóki aplikacja nie ma tego pozwolenia, informuje o tym i proponuje otwarcie ustawień Prywatność i
   ochrona.
+- Uprawnienie Dostępność jest opcjonalne: służy tylko temu, aby funkcja **Pisz na klawiaturze** przyjmowała też
+  skróty, które macOS zachowuje dla siebie, na przykład ⌘Tab i ⌘Space. Aplikacja nigdy sama o nie nie prosi;
+  **Ustawienia ▸ Uprawnienia** pokazuje, jak je przyznać, pod nazwą używaną w Twojej wersji macOS.
 
 ## Budowanie
 
@@ -120,12 +124,18 @@ pokazuje wszystkie zapisane raporty i wszystkie odpowiedzi.
    aplikacji producenta, a dla `1189:8890` liczbę klawiszy, klawiszy w rzędzie i pokręteł — oraz to, jak leży przed
    tobą. Aplikacja zapamiętuje oba ustawienia dla danego ID USB. Później zmienisz je poleceniami **Kształt…**
    i **Obróć** (⌘T). Klawiaturę, która podała swój kształt, można tylko obracać.
-3. Wybierz warstwę, a potem na rysunku klawiatury klawisz lub akcję pokrętła.
+3. Wybierz warstwę, a potem na rysunku klawiatury klawisz lub akcję pokrętła. Przeciągnij klawisz lub akcję pokrętła
+   na inną, aby zamienić je miejscami. Przeciągnij z pustego miejsca, aby wybrać kilka, a potem przeciągnij jedną z
+   nich, aby przenieść wszystkie.
 4. Przypisz akcję:
    - **Klawisze** — przytrzymaj modyfikatory (⌃ ⌥ ⇧ ⌘ oraz te po prawej stronie) i klikaj klawisze; każde
      kliknięcie dodaje jedno naciśnięcie. **Tylko modyfikatory** zmienia klawisz w klawisz modyfikujący. **QWERTY**
      rozmieszcza klawisze jak na pełnowymiarowej klawiaturze, a **ABC** — w grupach. Kliknąć można tylko klawisze,
      które klawiatura obsługuje.
+   - **Pisz na klawiaturze**, obok **QWERTY** i **ABC** — naciskaj klawisze na własnej klawiaturze, zamiast je
+     klikać. Przytrzymane modyfikatory też są dodawane, a same modyfikatory zmieniają klawisz w klawisz modyfikujący.
+     Gdy ta funkcja jest włączona, skróty trafiają do klawisza, a nie do aplikacji. Z uprawnieniem Dostępność (zobacz
+     Wymagania) dotyczy to też ⌘Tab, ⌘Space i innych skrótów, które macOS zachowuje dla siebie.
    - **Multimedia**, **Mysz** — zastępują to, co robił klawisz.
    - **LED** — podświetlenie warstwy; w nowszym oprogramowaniu sprzętowym wybierz jeden z klawiszy 1–16, aby nadać
      mu kolor.
@@ -137,12 +147,24 @@ pokazuje wszystkie zapisane raporty i wszystkie odpowiedzi.
 a w sekcji Informacje znajdziesz wersję i licencje open source. Jeśli jest kanał uaktualnień (patrz wyżej), polecenie
 **Sprawdź uaktualnienia…** znajduje się tuż pod poleceniem Ustawienia… w menu aplikacji.
 
-Opcja **Zapobiegaj powtarzaniu klawiszy po zmianie podświetlenia** (**Ustawienia ▸ Ogólne ▸ Obejścia błędów
-oprogramowania układowego**) jest domyślnie włączona. Oprogramowanie układowe `1189:8890` po zachowaniu
-podświetlenia bez końca powtarza pierwszy znak klawisza (oprogramowanie producenta działa tak samo), dlatego
-aplikacja po podświetleniu wysyła jeszcze jedno polecenie zapisu, bez żadnego klawisza. Gdy opcja jest
-wyłączona, aplikacja wysyła tylko to, co oprogramowanie producenta. Ta klawiatura zapomina też podświetlenie
-po odłączeniu.
+**Ustawienia ▸ Klawiatury** zawiera opcje każdej podłączonej kiedyś klawiatury. Klawiatury, które podają to samo,
+mają je wspólne.
+
+Opcja **Zapobiegaj powtarzaniu klawiszy po zmianie podświetlenia** (**Ustawienia ▸ Klawiatury ▸ Obejścia błędów
+oprogramowania układowego**) jest domyślnie włączona. Oprogramowanie układowe `1189:8890` po zachowaniu podświetlenia
+bez końca powtarza pierwszy znak klawisza (oprogramowanie producenta działa tak samo), dlatego aplikacja po
+podświetleniu wysyła jeszcze jedno polecenie zapisu, bez żadnego klawisza. Gdy opcja jest wyłączona, aplikacja wysyła
+tylko to, co oprogramowanie producenta. Ta klawiatura zapomina też podświetlenie po odłączeniu.
+
+W przypadku `1189:8890` opcje **F13–F24** i **Więcej klawiszy multimedialnych** dodają klawisze, których
+oprogramowanie producenta nie oferuje. Przetestowano je na klawiaturze z ID raportu 3 i tam są od początku włączone.
+Przy ID raportu 0 lub 2 klawiszy F13–F24 nie przetestowano i na początku są wyłączone, a pozostałych klawiszy
+multimedialnych nie można dodać.
+
+W przypadku klawiatury, która podaje swój typ, **Komunikacja** określa, jak aplikacja się z nią porozumiewa.
+**Automatycznie** kieruje się podanym typem, a klawiaturę typu jeszcze nieprzetestowanego pyta na oba sposoby;
+**Starszy** i **Standardowy** ustalają jeden z nich. Jeśli klawisze nie są poprawnie odczytywane lub zapisywane,
+wypróbuj inną opcję. Znajdziesz to też w oknie **Informacje o klawiaturze** (ⓘ).
 
 ## Struktura
 
@@ -179,4 +201,4 @@ Zero ostrzeżeń w Swift 6 to standard. Ostrzeżenia się poprawia, a nie wyłą
 - Naraz otwarta jest jedna klawiatura. Jeśli podłączonych jest kilka, przycisk obok stanu połączenia
   wybiera którą; aplikacja otwiera ostatnio wybraną, a jeśli takiej nie ma, pierwszą znalezioną — w
   pierwszej kolejności `1189:8890`.
-- Nie ma akcji ruchu myszy ani przeciągania.
+- Klawisz nie może przesuwać myszy ani przeciągać.

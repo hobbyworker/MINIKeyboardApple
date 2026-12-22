@@ -61,14 +61,19 @@ final class SimulatedKeyboard: ReportChannel, ChannelProvider, KeyboardConnectio
             let layer = Int(payload[2])
             reply([0xB0] + (lighting[layer] ?? Self.initialLighting))
         case (0xFA, _):
+            // A standard firmware answers as many records as the request's first number, whatever the second — the
+            // 514C:8850 does — and so part of a legacy read; a legacy one only its own read.
+            let format = model.recordFormat ?? identity.recordFormat
+            guard let request = K884xCommands.readRecords(layer: Int(payload[3]) - 1, format: format) else { break }
             let layer = Int(payload[3])
-            let count = K884xCommands.readReplyCount(identity.recordFormat)
-            for id in 1...count {
+            let count = K884xCommands.readReplyCount(format)
+            let isOwnRead = Array(payload.prefix(3)) == Array(request.prefix(3))
+            for id in 1...count where isOwnRead || (format == .standard && id <= Int(payload[1])) {
                 reply(records[layer]?[id] ?? Self.initialRecord(id: id, layer: layer))
             }
         case (0xFD, _) where payload.count > 2 && payload[1] != 0xFE:
             records[Int(payload[2]), default: [:]][Int(payload[1])] = payload
-        case (0xFE, 0xB0) where identity.recordFormat == .standard:
+        case (0xFE, 0xB0) where (model.recordFormat ?? identity.recordFormat) == .standard:
             lighting[Int(payload[2])] = Array(payload[3..<(4 + 3 * LightingSupport.colorKeyCount)])
         case (0xFE, 0xB0):
             records[Int(payload[2]), default: [:]][0] = payload

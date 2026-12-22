@@ -6,6 +6,12 @@ public struct KeyboardDrawing: Hashable, Sendable {
     public let frame: LayoutRect
     public let bounds: LayoutRect
     public let controls: [ControlDrawing]
+    /// The rectangle being dragged to choose controls.
+    public let marquee: LayoutRect?
+    /// How far the dragged controls are drawn from their places.
+    public let dragOffset: LayoutPoint?
+    /// Several controls chosen together.
+    public let groupCount: Int
 }
 
 public struct ControlDrawing: Hashable, Sendable, Identifiable {
@@ -22,8 +28,35 @@ public struct ControlDrawing: Hashable, Sendable, Identifiable {
     public let isChanged: Bool
     /// The key's colour, on the LED page of a keyboard that lights each key.
     public let ledColor: RGB?
+    /// One of the controls chosen together.
+    public let isGrouped: Bool
+    /// Being dragged: drawn moved by the drawing's `dragOffset`.
+    public let isDragged: Bool
+    /// Where a dragged control would land — or, while the drop can't be made, nothing is.
+    public let isDropTarget: Bool
 
     public var id: ControlRef { ref }
+}
+
+/// A point in a layout's drawing space.
+public struct LayoutPoint: Hashable, Sendable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+/// What is being dragged over the keyboard.
+enum CanvasDrag: Hashable, Sendable {
+    /// A rectangle that chooses the controls it touches, from `start` to the pointer.
+    case marquee(start: LayoutPoint, current: LayoutPoint)
+    /// Controls moved by dragging `anchor` from `start`; `moves` is what dropping them now would do — each control to
+    /// the control it takes its action from — or nil when they can't land there.
+    case moving(controls: Set<ControlID>, anchor: ControlID, start: LayoutPoint, current: LayoutPoint,
+                moves: [ControlID: ControlID]?)
 }
 
 /// A keyboard's shape drawn small, for choosing one: keys, and each knob as one body.
@@ -251,8 +284,11 @@ public struct KeyboardInfo: Hashable, Sendable {
     public let interfaces: [Interface]
     public let channel: Channel
     public let commands: Commands
+    /// How the app talks to a 884x keyboard that answers — chosen here or in Settings ▸ Keyboards.
+    public let communication: CommunicationState?
 
-    public init(keyboard: ConnectedKeyboard, identification: KeyboardIdentification?) {
+    public init(keyboard: ConnectedKeyboard, identification: KeyboardIdentification?, communication: CommunicationState? = nil) {
+        self.communication = communication
         let details = keyboard.details
         usbID = keyboard.usb.description
         name = details?.productName
@@ -343,6 +379,8 @@ public enum KeyboardSwitch: Hashable, Sendable {
     case keyboard(String)
     /// To a simulated keyboard by its choice's ID, or with nil to the keyboard on USB.
     case simulator(String?)
+    /// To another way of talking to the connected keyboard — it is read again.
+    case communication(CommunicationChoice)
 }
 
 /// A keyboard the simulator can play.
@@ -384,7 +422,7 @@ public struct SimulatorChoice: Hashable, Sendable, Identifiable {
             group = .k8890
             kind = .k8890(reportID: Int(reportID))
         case .identified(let identity):
-            group = identity.recordFormat == .standard ? .standard : .legacy
+            group = (model.recordFormat ?? identity.recordFormat) == .standard ? .standard : .legacy
             kind = .identified(keys: identity.keyCount, knobs: identity.knobCount, type: identity.type, usb: model.usb.description)
         case .unidentified:
             group = .unidentified

@@ -197,3 +197,31 @@ public struct SetLightingUseCase: Sendable {
         return number - 1
     }
 }
+
+/// Moves actions between controls of the shown layer, as dragging them does: `moves` maps each control to the control
+/// whose action it takes, every control taking one and giving one — two keys swapped, or keys moved together with
+/// those they cover filling the places they left. What the app doesn't know of a control moves as nothing, unless
+/// neither control is known. A control that ends up with the action it had is not changed.
+public struct RearrangeUseCase: Sendable {
+    public init() {}
+
+    /// `moves` maps a control to the control it takes its action from.
+    public func execute(
+        _ moves: [ControlID: ControlID], in configuration: inout KeyboardConfiguration, layer: Int,
+        capabilities: KeyboardCapabilities
+    ) -> EditOutcome {
+        let controls = Set(moves.keys)
+        guard !moves.isEmpty, Set(moves.values) == controls, controls.allSatisfy(capabilities.canAddress) else {
+            return .unsupported
+        }
+        let before = configuration
+        for (control, source) in moves where control != source {
+            let current = before.action(control, layer: layer)
+            guard let moved = before.action(source, layer: layer) ?? (current == nil ? nil : .unassigned),
+                  moved != current
+            else { continue }
+            configuration.set(moved, for: control, layer: layer)
+        }
+        return .applied
+    }
+}

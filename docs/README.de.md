@@ -66,11 +66,15 @@ Updates (Einstellungen ▸ Allgemein) – du kannst aber auch im App-Menü **Nac
 
 - macOS 14.0 (Sonoma) oder neuer
 - Die `1189:8890` braucht keine Berechtigung: Die App schreibt direkt über USB auf ihre
-  Konfigurationsschnittstelle und liest nie mit, was du tippst.
+  Konfigurationsschnittstelle und liest nie mit, was du tippst. Die einzige Ausnahme ist **Auf Tastatur tippen**,
+  solange es aktiv ist.
 - Die übrigen Tastaturen werden wie in der App des Herstellers über ihre erste USB-Schnittstelle konfiguriert.
   Hält macOS diese Schnittstelle für eine Tastatur, gibt es sie für eine App erst frei, wenn ihr die
   Eingabeüberwachung erlaubt wurde; bis dahin weist die App darauf hin und bietet an, „Datenschutz & Sicherheit“
   zu öffnen.
+- Die Berechtigung „Bedienungshilfen“ ist optional: Nur mit ihr nimmt **Auf Tastatur tippen** auch die
+  Kurzbefehle an, die macOS für sich behält, etwa ⌘Tab und ⌘Space. Die App fragt nie von sich aus danach;
+  **Einstellungen ▸ Berechtigungen** zeigt, wie du sie erteilst – unter dem Namen, den dein macOS ihr gibt.
 
 ## Build
 
@@ -121,12 +125,19 @@ geschriebenen Report und jede Antwort.
    Anordnungen aus der App des Herstellers, bei der `1189:8890` die Zahl der Tasten, der Tasten pro Reihe und der
    Drehknöpfe – und wie sie vor dir liegt. Die App merkt sich beides für diese USB-ID. Später änderst du das mit
    **Form…** und **Drehen** (⌘T); eine Tastatur, die ihre Form angegeben hat, lässt sich nur drehen.
-3. Wähle eine Ebene und dann auf der Tastatur die Taste oder die Drehknopf-Aktion.
+3. Wähle eine Ebene und dann auf der Tastatur die Taste oder die Drehknopf-Aktion. Zieh eine Taste oder
+   Drehknopf-Aktion auf eine andere, um die beiden zu tauschen. Zieh von einer leeren Stelle aus, um mehrere
+   auszuwählen, und dann eine davon, um alle zu verschieben.
 4. Gib ihr eine Aktion:
    - **Tasten** – Halte Sondertasten gedrückt (⌃ ⌥ ⇧ ⌘ und die rechten), dann klicke auf Tasten; jeder Klick
      fügt einen Tastendruck hinzu. **Nur Sondertasten** macht die Taste zur Sondertaste. **QWERTY** ordnet die
      Tasten wie auf einer Tastatur in voller Größe an, **ABC** in Gruppen; anklicken lassen sich nur Tasten, die
      die Tastatur annimmt.
+   - **Auf Tastatur tippen**, neben **QWERTY** und **ABC** – drücke die Tasten auf deiner eigenen Tastatur, statt
+     sie anzuklicken. Gehaltene Sondertasten kommen mit, und Sondertasten allein machen die Taste zur
+     Sondertaste. Solange es aktiv ist, gehen Kurzbefehle an die Taste, nicht an die App. Mit der Berechtigung
+     „Bedienungshilfen“ (siehe Voraussetzungen) gilt das auch für ⌘Tab, ⌘Space und die übrigen, die macOS für
+     sich behält.
    - **Multimedia**, **Maus** – ersetzen, was die Taste vorher tat.
    - **LED** – die Beleuchtung der Ebene; bei neuerer Firmware wählst du eine der Tasten 1–16 aus, um ihr eine
      Farbe zu geben.
@@ -138,12 +149,25 @@ In den **Einstellungen** (⌘,) wählst du die Sprache der Oberfläche (eine der
 oder Dunkel; unter „Über“ stehen die Version und die Open-Source-Lizenzen. Mit einem Update-Feed (siehe oben)
 steht **Nach Updates suchen…** im App-Menü direkt unter „Einstellungen…“.
 
-**Tastenwiederholung nach dem Ändern der Beleuchtung verhindern** (**Einstellungen ▸ Allgemein ▸
-Firmware-Fehler umgehen**) ist standardmäßig aktiviert. Die Firmware der `1189:8890` wiederholt nach dem
-Sichern der Beleuchtung das erste Zeichen einer Taste endlos – die Software des Herstellers verhält sich
-genauso –, darum sendet die App nach der Beleuchtung noch einen Sicherungsbefehl ohne Taste. Ist die Option
-deaktiviert, sendet die App nur das, was auch die Software des Herstellers sendet. Diese Tastatur vergisst
-ihre Beleuchtung außerdem, wenn man sie absteckt.
+**Einstellungen ▸ Tastaturen** enthält Optionen für jede Tastatur, die du schon einmal angeschlossen hast.
+Tastaturen, die dasselbe melden, teilen sie sich.
+
+**Tastenwiederholung nach dem Ändern der Beleuchtung verhindern** (**Einstellungen ▸ Tastaturen ▸ Firmware-Fehler
+umgehen**) ist standardmäßig aktiviert. Die Firmware der `1189:8890` wiederholt nach dem Sichern der Beleuchtung
+das erste Zeichen einer Taste endlos – die Software des Herstellers verhält sich genauso –, darum sendet die App
+nach der Beleuchtung noch einen Sicherungsbefehl ohne Taste. Ist die Option deaktiviert, sendet die App nur das,
+was auch die Software des Herstellers sendet. Diese Tastatur vergisst ihre Beleuchtung außerdem, wenn man sie
+absteckt.
+
+Bei der `1189:8890` fügen **F13–F24** und **Weitere Multimediatasten** Tasten hinzu, die die Software des
+Herstellers nicht bietet. Getestet sind sie mit einer Tastatur mit Report-ID 3; dort sind sie von Anfang an
+aktiv. Mit Report-ID 0 oder 2 ist F13–F24 nicht getestet und zunächst deaktiviert, und die weiteren
+Multimediatasten lassen sich nicht hinzufügen.
+
+Bei einer Tastatur, die ihren Typ meldet, legt **Kommunikation** fest, wie die App mit ihr spricht.
+**Automatisch** richtet sich nach dem gemeldeten Typ und fragt einen noch nicht getesteten Typ auf beide Arten
+ab; **Älter** und **Standard** legen eine davon fest. Werden Tasten nicht richtig gelesen oder gesichert,
+probiere eine andere. Du findest die Option auch unter **Tastaturinformationen** (ⓘ).
 
 ## Aufbau
 
@@ -180,4 +204,4 @@ Null Warnungen unter Swift 6 ist der Maßstab. Warnungen werden behoben, nicht a
 - Immer nur eine Tastatur ist geöffnet. Sind mehrere angeschlossen, wählt die Schaltfläche neben dem
   Verbindungsstatus, welche; die App öffnet die zuletzt gewählte, sonst die erste, die sie findet –
   eine `1189:8890` zuerst.
-- Mausbewegungen und Ziehen werden nicht angeboten.
+- Eine Taste kann weder die Maus bewegen noch etwas ziehen.

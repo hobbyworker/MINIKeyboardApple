@@ -42,6 +42,49 @@ struct SimulatedKeyboardTests {
         #expect(try await device.readLighting(layer: 0) == .perKey(mode: 0, colors: KeyColor.defaultKeyColors))
     }
 
+    /// The 1189:8840 of three keys and a knob that answers type 77 and takes legacy records: identified, it is asked
+    /// in both formats and talked to in the one it answers.
+    @Test func aKeyboardWhoseTypeMisleadsIsAskedInBothFormats() async throws {
+        let log = DeviceLogStore()
+        let model = try #require(SimulatedModel.all.first { $0.firmware == .legacy })
+        #expect(model.id == "1189:8840-3-1-77-legacy")
+        let keyboard = SimulatedKeyboard(model: model, log: log)
+        let device = Self.device(keyboard, log: log)
+        #expect(try await device.readAnswer(in: .standard) == .nothing)
+        #expect(try await device.readAnswer(in: .legacy) == ReadAnswer(records: 24, isWhole: true))
+        let identification = try await IdentifyKeyboardUseCase(repository: device).execute(keyboard.keyboard)
+        #expect(identification.commands == .records(.legacy))
+        #expect(identification.settlement == .answered)
+        // The asking left no answer behind for the next read.
+        let layout = try #require(KeyboardLayout.named("3add1"))
+        let read = try await device.readActions(layer: 0, format: .legacy, layout: layout)
+        #expect(read.unread.isEmpty)
+        #expect(read.actions.count == layout.controls.count)
+    }
+
+    /// A type below 10 on standard firmware, which answers 15 records of a legacy read as the 514C:8850 does: it is
+    /// talked to in standard records, and what is saved reads back.
+    @Test func aPartOfALegacyReadIsNotTakenForLegacyFirmware() async throws {
+        let log = DeviceLogStore()
+        let model = SimulatedModel(
+            usb: USBIdentity(vendorID: 0x1189, productID: 0x8840),
+            kind: .identified(KeyboardIdentity(keyCount: 3, knobCount: 1, type: 5)), firmware: .standard)
+        let keyboard = SimulatedKeyboard(model: model, log: log)
+        let device = Self.device(keyboard, log: log)
+        #expect(try await device.readAnswer(in: .legacy) == ReadAnswer(records: 15, isWhole: false))
+        let identification = try await IdentifyKeyboardUseCase(repository: device).execute(keyboard.keyboard)
+        #expect(identification.commands == .records(.standard))
+        #expect(identification.settlement == .answered)
+
+        let layout = try #require(KeyboardLayout.named("3add1"))
+        var configuration = KeyboardConfiguration(layerCount: 3)
+        configuration.set(.media(.mute), for: .knob(number: 1, part: .press), layer: 0)
+        try await device.write(configuration, commands: identification.commands, layout: layout)
+        let read = try await device.readActions(layer: 0, format: .standard, layout: layout)
+        #expect(read.unread.isEmpty)
+        #expect(read.actions[.knob(number: 1, part: .press)] == .media(.mute))
+    }
+
     @Test func aLegacyKeyboardKeepsItsWait() async throws {
         let log = DeviceLogStore()
         let keyboard = SimulatedKeyboard(model: Self.model("4add1", .legacy), log: log)

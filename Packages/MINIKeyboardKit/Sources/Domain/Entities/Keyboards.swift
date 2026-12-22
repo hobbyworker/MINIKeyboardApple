@@ -86,6 +86,9 @@ public struct KeyboardIdentity: Hashable, Sendable {
 
     public var recordFormat: RecordFormat { type >= 10 ? .standard : .legacy }
 
+    /// The other format that answers identification — asked when the type's doesn't answer.
+    public var otherRecordFormat: RecordFormat { type >= 10 ? .legacy : .standard }
+
     /// Whether the type is one the app knows a keyboard of: 0 and 1, which the cross-platform app picks layouts
     /// by, its standard firmware's 10, and 11 (514C:8850). Any other is handled by the same rules, untried.
     public var isKnownType: Bool { [0, 1, 10, 11].contains(type) }
@@ -96,9 +99,18 @@ public struct KeyboardIdentification: Hashable, Sendable {
     public let commands: CommandSet
     /// What a 884x keyboard said about itself; nil on the 8890 and on a keyboard that did not answer.
     public let identity: KeyboardIdentity?
+    /// How the record format was settled.
+    public let settlement: FormatSettlement
 
-    public init(commands: CommandSet, identity: KeyboardIdentity?) {
+    public init(commands: CommandSet, identity: KeyboardIdentity?, settlement: FormatSettlement = .byType) {
         self.commands = commands
         self.identity = identity
+        self.settlement = settlement
+    }
+
+    /// Whether the format is one the keyboard might not take — the user's choice, or a guess no read confirmed — so a
+    /// read that fails points at it.
+    public var formatMayBeWrong: Bool {
+        settlement == .chosen || settlement == .unanswered
     }
 }

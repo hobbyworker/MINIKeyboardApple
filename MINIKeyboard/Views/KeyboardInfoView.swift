@@ -5,6 +5,7 @@ import Presentation
 /// not provided.
 struct KeyboardInfoView: View {
     let info: KeyboardInfo
+    @Environment(KeyboardEditorViewModel.self) private var editor
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
@@ -32,12 +33,36 @@ struct KeyboardInfoView: View {
                 }
                 row(Text("Configuration Channel")) { info.channel.text }
                 row(Text("Commands")) { info.commands.text }
+                if let communication = info.communication {
+                    row(Text("Communication")) { communicationPicker(communication) }
+                }
             }
             .font(.callout)
         }
         .padding(16)
         .frame(width: 460)
         .textSelection(.enabled)
+    }
+
+    /// Automatic, legacy or standard — the same choice as Settings ▸ Keyboards. Changing it reads the keyboard again.
+    private func communicationPicker(_ communication: CommunicationState) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Picker("Communication", selection: Binding(
+                get: { communication.choice }, set: { choice in Task { await editor.setCommunication(choice) } })) {
+                ForEach(CommunicationChoice.allCases, id: \.self) { choice in
+                    Text(choice.title).tag(choice)
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .disabled(!editor.canChangeCommunication)
+            if let status = communication.status {
+                status
+                    .font(.caption)
+                    .foregroundStyle(communication.settlement == .unanswered ? Color.orange : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private func row(_ title: Text, @ViewBuilder value: () -> some View) -> some View {

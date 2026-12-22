@@ -3,6 +3,61 @@ import Presentation
 
 // What the app calls things, in the user's language. The view model names nothing a user reads.
 
+/// What macOS calls the Accessibility permission, and how it is given, in the words of the Mac it is running on.
+enum AccessibilityPermission {
+    /// macOS keeps renaming it in its interface — System Settings' own strings (SecurityPrivacyExtension, key
+    /// `ACCESSIBILITY`): "Accessibility" up to macOS 26, "Device Control and Data Access" in 27.0–27.2, "System & App
+    /// Protection Override" from 27.3. Nothing under it changed (`AXIsProcessTrusted()`). When the deployment floor
+    /// reaches the newest of these, keep its name and delete the checks.
+    static var name: String {
+        if #available(macOS 27.3, *) {
+            String(localized: "System & App Protection Override")
+        } else if #available(macOS 27, *) {
+            String(localized: "Device Control and Data Access")
+        } else {
+            String(localized: "Accessibility")
+        }
+    }
+
+    /// How to give it, a step each (`PermissionSteps`). Up to macOS 27.2 Open Privacy Settings also asks macOS
+    /// (`SystemShortcuts`), which may show its own window, and the app is listed with a switch. From 27.3 macOS shows
+    /// no such window to this app, and it is added with + — from Recently Requested, where macOS lists an app whose
+    /// check found no permission, or else from the window for choosing an app that + opens straight away when that list
+    /// is empty — choosing Override System Protections, not Choose Apps, which lets it control only the apps chosen;
+    /// then macOS lists what the app could do, with an OK on each, and its Allow button works only once every OK is
+    /// clicked. The buttons are named as macOS names them (universalAccessAuthWarn's Open System Settings; System
+    /// Settings' `ACCESSIBILITY_ADD_MENU_RECENTLY_REQUESTED` · `ACCESSIBILITY_ADD_BYPASS` · `BYPASS_APPROVAL_OK` ·
+    /// `ACCESSIBILITY_BYPASS_ALLOW`; the Applications folder's own name).
+    static func steps(appName: String) -> [Text] {
+        if #available(macOS 27.3, *) {
+            return [
+                Text("Click Open Privacy Settings."),
+                Text("Click + below the list and choose \(appName) under Recently Requested. If a window for choosing an app opens instead, choose \(appName) in the Applications folder."),
+                Text("Click Override System Protections."),
+                Text("Click OK next to every item macOS lists, then Allow System & App Protection Override at the bottom. It can’t be clicked until every item has its OK."),
+            ]
+        }
+        return [
+            Text("Click Open Privacy Settings. If macOS asks, click Open System Settings in its window."),
+            Text("Turn on \(appName) in the list that opens. You can use it the moment you do — no need to relaunch."),
+        ]
+    }
+
+    /// From macOS 27.3, what the steps will show — macOS lists all an app with the permission could do, with the user's
+    /// own photos and counts — and what the app does with it, so that no one is taken aback. Nothing before 27.3.
+    static func warning(appName: String) -> Text? {
+        if #available(macOS 27.3, *) {
+            return Text("macOS lists one by one what an app with this permission could do (read all your data, see everything you type, control your Mac and apps, and more), and may use your own photos and message counts as examples. \(appName) does none of that: it uses the permission only to turn off those shortcuts while keys are typed. It works the moment you allow it, and you can take it back any time in the same list.")
+        }
+        return nil
+    }
+}
+
+/// What macOS calls the permission that opens a 884x keyboard — the same in every macOS so far (key `LISTEN_EVENT`).
+enum InputMonitoringPermission {
+    static var name: String { String(localized: "Input Monitoring") }
+}
+
 extension ControlTitle {
     var text: Text {
         switch self {
@@ -237,12 +292,16 @@ extension Notice {
         case .nothingToSave: "Nothing to save — no key has changed."
         case .identifyFailed: "The keyboard couldn’t be asked what it is."
         case .readFailed: "Reading from the keyboard failed."
+        case .readFailedTryOtherFormat:
+            "Reading from the keyboard failed. Try changing Communication in Keyboard Information (ⓘ)."
         case .untestedFirmware(let type):
             "This keyboard’s firmware (type \(type)) hasn’t been tested yet. If keys read or save wrong, please report it with the device log."
         case .writeFailed(let code): "Writing to the keyboard failed (\(String(format: "0x%08X", UInt32(bitPattern: code))))."
         case .keyboardGone: "The keyboard is no longer connected."
         case .full(let limit): "A key holds up to \(limit) presses."
         case .selectControlFirst: "Select a key or knob."
+        case .cannotMoveThere: "They can’t all be moved there."
+        case .keyNotTaken: "This keyboard doesn’t take this key."
         case .modifiersOnlyAlone: "Modifiers alone make the key a modifier key, so they can’t go with other presses."
         case .needsColorKey(let keys): "Only keys 1–\(keys) have a color. Select one of them."
         case .unsupported: "This keyboard can’t do that."

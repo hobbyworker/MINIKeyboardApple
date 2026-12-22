@@ -68,13 +68,26 @@ struct ContentView: View {
         }
         // A switch that would drop changes not saved asks first. Only the buttons answer: the alert closing must not
         // forget the switch before Switch makes it.
-        .alert(Text("Switch Keyboards?"),
+        .alert(switchTitle,
                isPresented: Binding(get: { editor.pendingSwitch != nil }, set: { _ in })) {
-            Button("Switch", role: .destructive) { Task { await editor.confirmSwitch() } }
+            if case .communication? = editor.pendingSwitch {
+                Button("Read Again", role: .destructive) { Task { await editor.confirmSwitch() } }
+            } else {
+                Button("Switch", role: .destructive) { Task { await editor.confirmSwitch() } }
+            }
             Button("Cancel", role: .cancel) { editor.cancelSwitch() }
         } message: {
-            Text("Changes you haven’t saved will be lost.")
+            if case .communication? = editor.pendingSwitch {
+                Text("Changing how the app talks to the keyboard reads it again. Changes you haven’t saved will be lost.")
+            } else {
+                Text("Changes you haven’t saved will be lost.")
+            }
         }
+    }
+
+    private var switchTitle: Text {
+        if case .communication? = editor.pendingSwitch { return Text("Read the Keyboard Again?") }
+        return Text("Switch Keyboards?")
     }
 
     /// Settings on the pane named `id`, whether or not the window is open already — as About opens on its pane.

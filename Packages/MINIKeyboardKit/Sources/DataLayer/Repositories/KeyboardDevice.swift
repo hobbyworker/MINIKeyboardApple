@@ -18,10 +18,11 @@ public final class KeyboardDevice: KeyboardDeviceRepository {
     }
 
     /// The cross-platform app waits 10 ms for the identification answer; here a slow keyboard gets 600 ms,
-    /// and every other answer a second.
+    /// and every other answer two seconds — the vendor tools wait for read answers without a limit. A keyboard
+    /// that answers waits no longer; only one that doesn't answer does.
     init(
         channels: any ChannelProvider, log: DeviceLogStore, identifyTimeout: Duration = .milliseconds(600),
-        replyTimeout: Duration = .seconds(1),
+        replyTimeout: Duration = .seconds(2),
         pause: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.channels = channels
@@ -82,6 +83,21 @@ public final class KeyboardDevice: KeyboardDeviceRepository {
         let asked = Set(layout.controls.filter { RecordNumbers.record(of: $0, in: layout).map(records.contains) ?? false })
         return LayerRead(
             actions: actions, unread: asked.subtracting(actions.keys), outside: Set(layout.controls).subtracting(asked))
+    }
+
+    /// Every answer is waited for, as a read waits, so none is left to be taken for the next request's.
+    public func readAnswer(in format: RecordFormat) async throws(KeyboardDeviceError) -> ReadAnswer {
+        guard let request = K884xCommands.readRecords(layer: 0, format: format) else { throw .unsupported }
+        let channel = try channel()
+        channel.discardPendingReplies()
+        try await send(request, on: channel)
+        let count = K884xCommands.readReplyCount(format)
+        for received in 0..<count {
+            guard await channel.nextReply(timeout: replyTimeout) != nil else {
+                return ReadAnswer(records: received, isWhole: false)
+            }
+        }
+        return ReadAnswer(records: count, isWhole: true)
     }
 
     /// The action written into a record and decoded again.

@@ -99,24 +99,36 @@ public struct SimulatedModel: Hashable, Sendable, Identifiable {
 
     public let usb: USBIdentity
     public let kind: Kind
+    /// The records a keyboard that answers identification reads and writes in, when its type says otherwise — a legacy
+    /// firmware that answers 77. A legacy firmware answers no read in the standard format, a standard one part of a
+    /// legacy read.
+    public let firmware: RecordFormat?
 
-    public init(usb: USBIdentity, kind: Kind) {
+    public init(usb: USBIdentity, kind: Kind, firmware: RecordFormat? = nil) {
         self.usb = usb
         self.kind = kind
+        self.firmware = firmware
     }
 
     public var id: String {
         switch kind {
         case .k8890(let reportID): "8890-\(reportID)"
-        case .identified(let identity): "\(usb)-\(identity.keyCount)-\(identity.knobCount)-\(identity.type)"
+        case .identified(let identity):
+            "\(usb)-\(identity.keyCount)-\(identity.knobCount)-\(identity.type)" + (firmware == .legacy ? "-legacy" : firmware == .standard ? "-standard" : "")
         case .unidentified: "\(usb)-unidentified"
         }
     }
 
+    /// The records it takes, for a keyboard that answers identification.
+    public var recordFormat: RecordFormat? {
+        guard case .identified(let identity) = kind else { return nil }
+        return firmware ?? identity.recordFormat
+    }
+
     public var family: KeyboardFamily { KeyboardFamily(usb: usb) ?? .k884x }
 
-    /// The 8890 on each report ID, then every layout a 884x keyboard can be identified as on each format,
-    /// then a 884x keyboard that doesn't answer.
+    /// The 8890 on each report ID, then every layout a 884x keyboard can be identified as on each format, a
+    /// keyboard whose type points at the wrong format, then a 884x keyboard that doesn't answer.
     public static let all: [SimulatedModel] = {
         let k8890 = USBIdentity(vendorID: 0x1189, productID: 0x8890)
         var models = [3, 0, 2].map { SimulatedModel(usb: k8890, kind: .k8890(reportID: UInt8($0))) }
@@ -125,6 +137,10 @@ public struct SimulatedModel: Hashable, Sendable, Identifiable {
                 if let model = identified(as: layout, format: format) { models.append(model) }
             }
         }
+        // A 1189:8840 of three keys and a knob that answers type 77 but reads and writes legacy records.
+        models.append(SimulatedModel(
+            usb: USBIdentity(vendorID: 0x1189, productID: 0x8840),
+            kind: .identified(KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77)), firmware: .legacy))
         models.append(SimulatedModel(usb: USBIdentity(vendorID: 0x1189, productID: 0x8840), kind: .unidentified))
         return models
     }()

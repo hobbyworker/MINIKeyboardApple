@@ -185,6 +185,19 @@ final class FakeDevice: KeyboardDeviceRepository, @unchecked Sendable {
         return LayerRead(actions: held, unread: missing, outside: outside)
     }
 
+    /// The formats a read is answered in, and the formats asked, in order.
+    var answeringFormats: Set<RecordFormat> = [.standard, .legacy]
+    /// The records that come where only part of a read is answered.
+    var partialAnswers: [RecordFormat: Int] = [:]
+    private(set) var probes: [RecordFormat] = []
+
+    func readAnswer(in format: RecordFormat) async throws(KeyboardDeviceError) -> ReadAnswer {
+        probes.append(format)
+        if let failRead, failRead != .noReply { throw failRead }
+        if let records = partialAnswers[format] { return ReadAnswer(records: records, isWhole: false) }
+        return answeringFormats.contains(format) ? ReadAnswer(records: 24, isWhole: true) : .nothing
+    }
+
     func storedForm(of action: KeyAction, format: RecordFormat) -> KeyAction? { action }
 
     func readLighting(layer: Int) async throws(KeyboardDeviceError) -> LayerLighting {
@@ -236,6 +249,98 @@ struct DeviceUseCaseTests {
         let identification = try await IdentifyKeyboardUseCase(repository: device).execute(Self.k884x)
         #expect(identification == KeyboardIdentification(commands: .records(.unidentified), identity: nil))
         #expect(device.asked == 3)
+    }
+
+    // MARK: The record format
+
+    static func identify(
+        _ identity: KeyboardIdentity, answering formats: Set<RecordFormat>, partly: [RecordFormat: Int] = [:],
+        chosen: RecordFormatChoice = .automatic
+    ) async throws -> (KeyboardIdentification, [RecordFormat]) {
+        let device = FakeDevice()
+        device.identities = [.success(identity)]
+        device.answeringFormats = formats
+        device.partialAnswers = partly
+        let options = FakeOptions()
+        var kept = KeyboardOptions.defaults(for: .identified(usb: k884x.usb, identity: identity))
+        kept.recordFormat = chosen
+        options.save(kept, for: .identified(usb: k884x.usb, identity: identity))
+        let identification = try await IdentifyKeyboardUseCase(repository: device, options: options).execute(k884x)
+        return (identification, device.probes)
+    }
+
+    @Test func aKnownTypeIsTalkedToByItsType() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 6, knobCount: 1, type: 10), answering: [])
+        #expect(identification.commands == .records(.standard))
+        #expect(identification.settlement == .byType)
+        #expect(probes.isEmpty)
+    }
+
+    /// The 1189:8840 that answers 77 but reads and writes legacy records.
+    @Test func anUntriedTypeIsAskedInTheOtherFormatToo() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77), answering: [.legacy])
+        #expect(identification.commands == .records(.legacy))
+        #expect(identification.settlement == .answered)
+        #expect(probes == [.standard, .legacy])
+        #expect(!identification.formatMayBeWrong)
+    }
+
+    @Test func anUntriedTypeBelowTenIsAskedTheOtherWay() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 3, knobCount: 1, type: 5), answering: [.standard])
+        #expect(identification.commands == .records(.standard))
+        #expect(probes == [.legacy, .standard])
+    }
+
+    /// A standard firmware answers 15 of the 24 records of a legacy read: asked that first, it is asked the other way too.
+    @Test func aPartAnswerDoesNotSettleTheFormat() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 3, knobCount: 1, type: 5), answering: [.standard], partly: [.legacy: 15])
+        #expect(identification.commands == .records(.standard))
+        #expect(identification.settlement == .answered)
+        #expect(probes == [.legacy, .standard])
+    }
+
+    /// Answered in full, a format is settled without asking the other.
+    @Test func aWholeAnswerSettlesTheFormat() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 3, knobCount: 1, type: 5), answering: [.standard, .legacy])
+        #expect(identification.commands == .records(.legacy))
+        #expect(probes == [.legacy])
+    }
+
+    /// Answered in part both ways, the longer answer is taken, and the type's format when they are as long.
+    @Test func theLongerOfTwoPartAnswersIsTaken() async throws {
+        let identity = KeyboardIdentity(keyCount: 3, knobCount: 1, type: 5)
+        let (longer, probes) = try await Self.identify(identity, answering: [], partly: [.legacy: 15, .standard: 18])
+        #expect(longer.commands == .records(.standard))
+        #expect(longer.settlement == .answered)
+        #expect(probes == [.legacy, .standard])
+        let (even, _) = try await Self.identify(identity, answering: [], partly: [.legacy: 18, .standard: 18])
+        #expect(even.commands == .records(.legacy))
+        let (alone, _) = try await Self.identify(identity, answering: [], partly: [.legacy: 18])
+        #expect(alone.commands == .records(.legacy))
+        #expect(alone.settlement == .answered)
+    }
+
+    @Test func anUntriedTypeThatAnswersNeitherKeepsItsTypesFormat() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77), answering: [])
+        #expect(identification.commands == .records(.standard))
+        #expect(identification.settlement == .unanswered)
+        #expect(identification.formatMayBeWrong)
+        #expect(probes == [.standard, .legacy])
+    }
+
+    @Test func theUsersChoiceIsTaken() async throws {
+        let (identification, probes) = try await Self.identify(
+            KeyboardIdentity(keyCount: 6, knobCount: 1, type: 10), answering: [.standard], chosen: .legacy)
+        #expect(identification.commands == .records(.legacy))
+        #expect(identification.settlement == .chosen)
+        #expect(identification.formatMayBeWrong)
+        #expect(probes.isEmpty)
     }
 
     @Test func aWriteFailureEndsTheAsking() async {
@@ -451,5 +556,99 @@ struct DeviceUseCaseTests {
             return
         }
         #expect(unsureCheck == .couldNotCheck)
+    }
+}
+
+final class FakeOptions: KeyboardOptionsRepository, @unchecked Sendable {
+    var kept: [KeyboardModel: KeyboardOptions] = [:]
+    var known: [KeyboardModel] = []
+
+    func options(for model: KeyboardModel) -> KeyboardOptions { kept[model] ?? .defaults(for: model) }
+    func save(_ options: KeyboardOptions, for model: KeyboardModel) { kept[model] = options }
+    func knownModels() -> [KeyboardModel] { known }
+    func remember(_ model: KeyboardModel) { if !known.contains(model) { known.append(model) } }
+}
+
+struct RearrangeTests {
+    static let layout = KeyboardLayout(id: "test", controls: [.key(number: 1), .key(number: 2), .key(number: 3)])
+    static let capabilities = KeyboardCapabilities(commands: .records(.standard))
+
+    @Test func twoKeysTradeActions() {
+        var configuration = KeyboardConfiguration(layerCount: 3)
+        configuration.applyRead([.key(number: 1): .media(.mute), .key(number: 2): .media(.playPause)], layer: 1)
+        let outcome = RearrangeUseCase().execute(
+            [.key(number: 1): .key(number: 2), .key(number: 2): .key(number: 1)], in: &configuration, layer: 1,
+            capabilities: Self.capabilities)
+        #expect(outcome == .applied)
+        #expect(configuration.action(.key(number: 1), layer: 1) == .media(.playPause))
+        #expect(configuration.action(.key(number: 2), layer: 1) == .media(.mute))
+        #expect(configuration.isChanged(.key(number: 1), layer: 1) && configuration.isChanged(.key(number: 2), layer: 1))
+    }
+
+    @Test func whatIsntKnownMovesAsNothing() {
+        var configuration = KeyboardConfiguration(layerCount: 1)
+        configuration.set(.media(.mute), for: .key(number: 1), layer: 0)
+        _ = RearrangeUseCase().execute(
+            [.key(number: 1): .key(number: 2), .key(number: 2): .key(number: 1)], in: &configuration, layer: 0,
+            capabilities: Self.capabilities)
+        #expect(configuration.action(.key(number: 1), layer: 0) == .unassigned)
+        #expect(configuration.action(.key(number: 2), layer: 0) == .media(.mute))
+        // Two keys the app knows nothing of stay as they are.
+        _ = RearrangeUseCase().execute(
+            [.key(number: 3): .key(number: 4), .key(number: 4): .key(number: 3)], in: &configuration, layer: 0,
+            capabilities: Self.capabilities)
+        #expect(configuration.action(.key(number: 3), layer: 0) == nil)
+        #expect(!configuration.isChanged(.key(number: 3), layer: 0))
+    }
+
+    @Test func movesMustGiveEveryControlOneAction() {
+        var configuration = KeyboardConfiguration(layerCount: 1)
+        let outcome = RearrangeUseCase().execute(
+            [.key(number: 1): .key(number: 2)], in: &configuration, layer: 0, capabilities: Self.capabilities)
+        #expect(outcome == .unsupported)
+        // The 8890 has no knob press-and-turn.
+        let k8890 = KeyboardCapabilities(commands: .packets(reportID: 3))
+        let knob = ControlID.knob(number: 1, part: .pressRotateLeft)
+        #expect(RearrangeUseCase().execute([.key(number: 1): knob, knob: .key(number: 1)], in: &configuration, layer: 0,
+                                           capabilities: k8890) == .unsupported)
+    }
+}
+
+struct OptionTests {
+    @Test func modelsAreKeptByWhatTheKeyboardTells() {
+        let usb = USBIdentity(vendorID: 0x1189, productID: 0x8840)
+        let models: [KeyboardModel] = [
+            .k8890(usb: USBIdentity(vendorID: 0x1189, productID: 0x8890), reportID: 0),
+            .identified(usb: usb, identity: KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77)),
+            .unidentified(usb: usb),
+        ]
+        #expect(models.map(\.storageKey) == ["1189:8890/r0", "1189:8840/3-1-77", "1189:8840"])
+        #expect(models.map { KeyboardModel(storageKey: $0.storageKey) } == models)
+        #expect(KeyboardModel(storageKey: "nonsense") == nil)
+        #expect(KeyboardModel(usb: usb, identification: KeyboardIdentification(commands: .records(.unidentified), identity: nil))
+            == .unidentified(usb: usb))
+    }
+
+    @Test func the8890StartsWithWhatWasSeenToWork() {
+        let usb = USBIdentity(vendorID: 0x1189, productID: 0x8890)
+        #expect(KeyboardOptions.defaults(for: .k8890(usb: usb, reportID: 3)).functionKeys)
+        #expect(!KeyboardOptions.defaults(for: .k8890(usb: usb, reportID: 0)).functionKeys)
+        #expect(KeyboardOptions.defaults(for: .k8890(usb: usb, reportID: 3)).mediaKeys)
+        #expect(!KeyboardOptions.defaults(for: .k8890(usb: usb, reportID: 2)).mediaKeys)
+        #expect(KeyboardOptions.defaults(for: .k8890(usb: usb, reportID: 2)).preventsLightingKeyRepeat)
+    }
+
+    @Test func the8890sExtensionsOpenKeys() {
+        let plain = KeyboardCapabilities(commands: .packets(reportID: 3))
+        #expect(!plain.takes(key: 0x68))
+        #expect(plain.mediaKeys == MediaKey.basic)
+        let opened = KeyboardCapabilities(commands: .packets(reportID: 3), extensions: [.functionKeys, .mediaKeys])
+        #expect(opened.takes(key: 0x68) && opened.takes(key: 0x73) && !opened.takes(key: 0x74))
+        #expect(opened.mediaKeys == MediaKey.all)
+        // Report ID 0 has codes for six media keys only; a 884x keyboard takes no extension.
+        let zero = KeyboardCapabilities(commands: .packets(reportID: 0), extensions: [.functionKeys, .mediaKeys])
+        #expect(zero.takes(key: 0x68))
+        #expect(zero.mediaKeys == MediaKey.basic)
+        #expect(KeyboardCapabilities(commands: .records(.legacy), extensions: [.mediaKeys]).extensions.isEmpty)
     }
 }

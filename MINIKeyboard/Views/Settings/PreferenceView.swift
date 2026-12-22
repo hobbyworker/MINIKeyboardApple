@@ -59,6 +59,13 @@ struct PreferenceView: View {
         } else {
             switch PreferenceTab(rawValue: selection.wrappedValue) ?? .ui {
             case .general: GeneralPane()
+            case .keyboards: KeyboardsPane()
+            case .permissions:
+                #if APP_STORE
+                UIPane()  // not a tab there
+                #else
+                PermissionsPane()
+                #endif
             case .ui: UIPane()
             case .about: AboutPane()
             }
@@ -66,26 +73,14 @@ struct PreferenceView: View {
     }
 }
 
-/// Settings ▸ General: how the app itself behaves — what it sends a keyboard, and (in a build with updates)
-/// the update check.
+/// Settings ▸ General: how the app itself behaves — in a build with updates, the update check.
 private struct GeneralPane: View {
     var body: some View {
         Form {
             Section {
-                LightingKeyRepeatToggle()
+                AutomaticUpdatesToggle()
             } header: {
-                Text("Firmware Workarounds")
-            } footer: {
-                Text("After its lighting is saved, the 1189:8890 keyboard repeats a key's first stroke without end when the key is pressed (its maker's software does the same). With this on, the app sends one more save after the lighting to stop that; the keys stay as they were. Off, the app sends just what the maker's software sends.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            if Updates.isAvailable {
-                Section {
-                    AutomaticUpdatesToggle()
-                } header: {
-                    Text("App")
-                }
+                Text("App")
             }
         }
         .formStyle(.grouped)

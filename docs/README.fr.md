@@ -68,11 +68,14 @@ dans le menu de l’app.
 
 - macOS 14.0 (Sonoma) ou version ultérieure
 - Le `1189:8890` ne nécessite aucune autorisation : l’app écrit directement sur son interface de configuration
-  via USB et ne lit jamais ce que vous tapez.
+  via USB et ne lit jamais ce que vous tapez. Seule exception : **Taper au clavier**, tant qu’il est activé.
 - Les autres claviers se configurent par leur première interface USB, comme le fait l’app du fabricant. Lorsque
   macOS considère cette interface comme un clavier, il ne l’ouvre à une app qu’une fois la surveillance de
   l’entrée autorisée pour celle-ci ; d’ici là, l’app vous le signale et propose d’ouvrir « Confidentialité et
   sécurité ».
+- L’autorisation Accessibilité est facultative : elle sert uniquement à ce que **Taper au clavier** reçoive
+  aussi les raccourcis que macOS se réserve, comme ⌘Tab et ⌘Space. L’app ne la demande jamais d’elle-même ;
+  **Réglages ▸ Autorisations** explique comment l’accorder, sous le nom que lui donne votre macOS.
 
 ## Compilation
 
@@ -124,12 +127,19 @@ ID de rapport du `1189:8890`, l’ancien programme interne). **Fenêtre ▸ Jour
    boutons rotatifs – et son orientation devant vous. L’app retient les deux pour cet ID USB. **Forme…** et
    **Faire pivoter** (⌘T) permettent de les modifier par la suite ; un clavier qui a indiqué sa forme peut
    seulement pivoter.
-3. Choisissez une couche, puis la touche ou l’action du bouton rotatif sur le clavier.
+3. Choisissez une couche, puis la touche ou l’action du bouton rotatif sur le clavier. Faites glisser une touche
+   ou une action de bouton rotatif sur une autre pour les échanger. Faites glisser depuis un espace vide pour en
+   sélectionner plusieurs, puis faites glisser l’une d’elles pour les déplacer toutes.
 4. Attribuez-lui une action :
    - **Touches** – maintenez des touches de modification (⌃ ⌥ ⇧ ⌘, et celles de droite), puis cliquez sur des
      touches ; chaque clic ajoute une frappe. **Modificateurs seuls** fait de la touche une touche de
      modification. **QWERTY** dispose les touches comme sur un clavier complet, **ABC** par groupes ; seules les
      touches que le clavier accepte peuvent être cliquées.
+   - **Taper au clavier**, à côté de **QWERTY** et **ABC** – tapez les touches sur votre propre clavier au lieu
+     de cliquer dessus. Les modificateurs maintenus sont pris en compte, et des modificateurs seuls en font une
+     touche de modification. Tant que l’option est activée, les raccourcis vont à la touche, pas à l’app. Avec
+     l’autorisation Accessibilité (voir Configuration requise), c’est aussi le cas de ⌘Tab, de ⌘Space et des
+     autres raccourcis que macOS se réserve.
    - **Multimédia**, **Souris** – remplacent ce que faisait la touche.
    - **LED** – l’éclairage de la couche ; avec un programme interne récent, sélectionnez l’une des touches 1–16
      pour lui donner une couleur.
@@ -142,12 +152,25 @@ l’apparence claire ou sombre ; la section À propos affiche la version et les
 de mises à jour (voir plus haut), **Rechercher les mises à jour…** se trouve juste sous Réglages… dans le menu
 de l’app.
 
-Dans **Réglages ▸ Général ▸ Contournements des bogues du firmware**, **Empêcher la répétition des touches
-après un changement d’éclairage** est activé par défaut. Après l’enregistrement de l’éclairage, le firmware du
+**Réglages ▸ Claviers** propose des options pour chaque clavier que vous avez déjà connecté. Les claviers qui
+indiquent la même chose les partagent.
+
+Dans **Réglages ▸ Claviers ▸ Contournements des bogues du firmware**, **Empêcher la répétition des touches après
+un changement d’éclairage** est activé par défaut. Après l’enregistrement de l’éclairage, le firmware du
 `1189:8890` répète sans fin le premier caractère d’une touche (le logiciel du fabricant fait de même) ; l’app
 envoie donc une commande d’enregistrement supplémentaire, sans touche, après l’éclairage. Désactivé, l’app
 envoie uniquement ce qu’envoie le logiciel du fabricant. Ce clavier oublie aussi son éclairage quand on le
 débranche.
+
+Pour le `1189:8890`, **F13–F24** et **Autres touches multimédias** ajoutent des touches que le logiciel du
+fabricant ne propose pas. Elles ont été testées sur un clavier avec l’ID de rapport 3, où elles sont activées
+dès le départ. Avec l’ID de rapport 0 ou 2, F13–F24 n’ont pas été testées et sont désactivées au départ, et les
+autres touches multimédias ne peuvent pas être ajoutées.
+
+Pour un clavier qui indique son type, **Communication** définit la façon dont l’app lui parle. **Automatique**
+suit le type indiqué et interroge des deux façons un type pas encore testé ; **Ancien** et **Standard** en
+imposent une. Si des touches sont mal lues ou mal enregistrées, essayez une autre option. Ce réglage se trouve
+aussi dans **Informations sur le clavier** (ⓘ).
 
 ## Structure
 
@@ -183,4 +206,4 @@ Zéro avertissement avec Swift 6 : c’est la règle. Les avertissements sont c
 - Un seul clavier ouvert à la fois. Si plusieurs sont branchés, le bouton à côté de l’état de
   connexion choisit lequel ; l’app ouvre celui choisi la dernière fois, sinon le premier qu’elle
   trouve – un `1189:8890` en priorité.
-- Le déplacement de la souris et le glissement ne sont pas proposés.
+- Une touche ne peut ni déplacer la souris ni faire glisser.

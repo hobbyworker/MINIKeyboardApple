@@ -1,9 +1,23 @@
-/// What a connected keyboard can hold and do, from the commands it takes.
+/// What a connected keyboard can hold and do, from the commands it takes — and on the 1189:8890, what the user opened
+/// beyond its vendor tool (`K8890Extension`).
 public struct KeyboardCapabilities: Hashable, Sendable {
     public let commands: CommandSet
+    /// The 1189:8890's extensions turned on; nothing on other keyboards, and an extension its report ID can't take
+    /// stays off.
+    public let extensions: Set<K8890Extension>
 
-    public init(commands: CommandSet) {
+    public init(commands: CommandSet, extensions: Set<K8890Extension> = []) {
         self.commands = commands
+        if case .packets(let reportID) = commands {
+            self.extensions = extensions.filter { $0.availability(reportID: reportID) != .unavailable }
+        } else {
+            self.extensions = []
+        }
+    }
+
+    /// With `options` the keyboard's: the extensions it turns on.
+    public init(commands: CommandSet, options: KeyboardOptions?) {
+        self.init(commands: commands, extensions: Set(K8890Extension.allCases.filter { options?.isOn($0) ?? false }))
     }
 
     /// The 8890 with report ID 0 takes no layer command; every other keyboard has three layers.
@@ -38,14 +52,19 @@ public struct KeyboardCapabilities: Hashable, Sendable {
 
     /// Whether the keyboard is given `key`, a usage on the HID keyboard page — the keys its vendor tool
     /// offers. The Windows tool for the 8890 has 95: A (0x04) to Keypad . (0x63) and Menu (0x65), without
-    /// the two non-US keys (0x32, 0x64) or Keypad Enter (0x58). The cross-platform app has every usage
-    /// from 0x04 to 0x65, and F13–F24 (0x68–0x73).
+    /// the two non-US keys (0x32, 0x64) or Keypad Enter (0x58) — and F13–F24 when the user opens them. The
+    /// cross-platform app has every usage from 0x04 to 0x65, and F13–F24 (0x68–0x73).
     public func takes(key: UInt8) -> Bool {
         switch commands {
-        case .packets: (0x04...0x63).contains(key) && key != 0x32 && key != 0x58 || key == 0x65
-        case .records: (0x04...0x65).contains(key) || (0x68...0x73).contains(key)
+        case .packets:
+            (0x04...0x63).contains(key) && key != 0x32 && key != 0x58 || key == 0x65
+                || extensions.contains(.functionKeys) && Self.functionKeys.contains(key)
+        case .records: (0x04...0x65).contains(key) || Self.functionKeys.contains(key)
         }
     }
+
+    /// F13–F24.
+    static let functionKeys: ClosedRange<UInt8> = 0x68...0x73
 
     /// Whether the keyboard is given every key `macro` presses.
     public func takesKeys(of macro: KeyMacro) -> Bool {
@@ -62,8 +81,9 @@ public struct KeyboardCapabilities: Hashable, Sendable {
 
     public var mediaKeys: [MediaKey] {
         switch commands {
-        // Report ID 3 takes any consumer usage, but the Windows tool offers its six on every report ID.
-        case .packets: MediaKey.basic
+        // Report ID 3 takes any consumer usage, but the Windows tool offers its six on every report ID — the rest only
+        // when the user opens them.
+        case .packets: extensions.contains(.mediaKeys) ? MediaKey.all : MediaKey.basic
         case .records: MediaKey.all
         }
     }

@@ -17,15 +17,32 @@ extension KeyboardEditorViewModel {
     }
 
     public var keyboardInfo: KeyboardInfo? {
-        keyboard.map { KeyboardInfo(keyboard: $0, identification: identification) }
+        guard let keyboard else { return nil }
+        var communication: CommunicationState?
+        if let model = currentModel, case .identified = model, let options = currentOptions {
+            communication = CommunicationState(choice: options.recordFormat, identification: identification)
+        }
+        return KeyboardInfo(keyboard: keyboard, identification: identification, communication: communication)
     }
 
     // MARK: - The keyboard
 
     public var drawing: KeyboardDrawing? {
-        guard let resolved = resolvedLayout,
-              let geometry = LayoutGeometry.of(resolved.layout)?.rotated(resolved.rotation)
-        else { return nil }
+        guard let resolved = resolvedLayout, let geometry = drawnGeometry else { return nil }
+        var dragged: Set<ControlID> = []
+        var targets: Set<ControlID> = []
+        var marquee: LayoutRect?
+        var offset: LayoutPoint?
+        switch drag {
+        case .marquee(let start, let current)?:
+            marquee = Self.rect(start, current)
+        case .moving(let controls, _, let start, let current, let moves)?:
+            dragged = controls
+            offset = LayoutPoint(x: current.x - start.x, y: current.y - start.y)
+            if let moves { targets = Set(moves.filter { controls.contains($0.value) }.keys) }
+        case nil:
+            break
+        }
         let controls = resolved.layout.controls.compactMap { control -> ControlDrawing? in
             guard let rect = geometry.rects[control] else { return nil }
             let face: ControlDrawing.Face = switch control {
@@ -35,9 +52,22 @@ extension KeyboardEditorViewModel {
             return ControlDrawing(
                 ref: ControlRef(control), face: face, rect: rect, caption: ActionCaption(action(for: control)),
                 isSelected: selection == control, isChanged: configuration.isChanged(control, layer: layer),
-                ledColor: tab == .lighting ? keyColor(for: control).map(RGB.init) : nil)
+                ledColor: tab == .lighting ? keyColor(for: control).map(RGB.init) : nil,
+                isGrouped: group.contains(control), isDragged: dragged.contains(control),
+                isDropTarget: targets.contains(control))
         }
-        return KeyboardDrawing(frame: geometry.frame, bounds: geometry.bounds, controls: controls)
+        return KeyboardDrawing(frame: geometry.frame, bounds: geometry.bounds, controls: controls, marquee: marquee,
+                               dragOffset: offset, groupCount: group.count)
+    }
+
+    /// Where each control is drawn, turned the way the keyboard sits.
+    var drawnGeometry: LayoutGeometry? {
+        guard let resolved = resolvedLayout else { return nil }
+        return LayoutGeometry.of(resolved.layout)?.rotated(resolved.rotation)
+    }
+
+    static func rect(_ a: LayoutPoint, _ b: LayoutPoint) -> LayoutRect {
+        LayoutRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
     }
 
     // MARK: - Selection

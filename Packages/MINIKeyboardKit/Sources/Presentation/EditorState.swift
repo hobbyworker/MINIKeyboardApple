@@ -27,6 +27,9 @@ public enum Notice: Hashable, Sendable {
     case nothingToSave
     case identifyFailed
     case readFailed
+    /// Reading failed, or came back short, in a format the keyboard may not take — the user's choice, or a guess it
+    /// answered no read in: Keyboard Information has the way to change it.
+    case readFailedTryOtherFormat
     /// The keyboard answered with a type the app hasn't been tried on.
     case untestedFirmware(type: Int)
     /// The IOReturn code of the failed write.
@@ -34,6 +37,10 @@ public enum Notice: Hashable, Sendable {
     case keyboardGone
     case full(Int)
     case selectControlFirst
+    /// The controls dragged don't all land on controls of the keyboard there.
+    case cannotMoveThere
+    /// A key typed on the Mac's keyboard that the keyboard isn't given, or that the app has no usage for.
+    case keyNotTaken
     case modifiersOnlyAlone
     case needsColorKey(Int)
     case unsupported
@@ -48,6 +55,7 @@ public enum Notice: Hashable, Sendable {
     /// How long it stays.
     public var lifetime: Duration {
         if case .untestedFirmware = self { return .seconds(10) }
+        if case .readFailedTryOtherFormat = self { return .seconds(10) }
         if isError { return .seconds(6) }
         if case .saved(simulated: true) = self { return .seconds(4) }
         return .seconds(2.5)

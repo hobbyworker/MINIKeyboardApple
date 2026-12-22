@@ -23,18 +23,37 @@ public final class KeyboardEditorViewModel {
     public var isChoosingLayout = false
     public var tab: EditorTab = .keys
     public var layer = 0
+    /// Keys typed on the Mac's keyboard go to the selected key, as the Keys page's keys do.
+    public var isTypingKeys = false {
+        didSet {
+            typedModifiers = []
+            typedKeyWhileHeld = false
+        }
+    }
 
     private(set) var connection: ConnectionState = .searching
     private(set) var identification: KeyboardIdentification?
     private(set) var resolvedLayout: ResolvedLayout?
-    private(set) var configuration = KeyboardConfiguration(layerCount: 3)
-    private(set) var selection: ControlID?
+    /// Set here and in the extensions that edit it.
+    var configuration = KeyboardConfiguration(layerCount: 3)
+    var selection: ControlID?
     /// Modifiers picked for the next key.
-    private(set) var held: Modifiers = []
+    var held: Modifiers = []
     /// The keyboard on USB, or a simulated one.
     private(set) var source: KeyboardSource = .hardware
     /// The keyboards on USB and the one open.
     private(set) var attached: AttachedKeyboards = .none
+    /// Controls chosen together by dragging a rectangle over them — dragging one of them moves them all. Set in the
+    /// arranging extension.
+    var group: Set<ControlID> = []
+    /// A rectangle being dragged, or controls being moved.
+    var drag: CanvasDrag?
+    /// The keyboards connected before, whose options Settings lists.
+    private(set) var knownModels: [KeyboardModel] = []
+    /// Each keyboard's options as last read or set.
+    private(set) var modelOptions: [KeyboardModel: KeyboardOptions] = [:]
+    /// What was set for simulated keyboards — kept while the app runs, never saved.
+    private(set) var simulatorOptions: [KeyboardModel: KeyboardOptions] = [:]
 
     @ObservationIgnored private let observeConnection: ObserveConnectionUseCase
     @ObservationIgnored private let retryConnectionUseCase: RetryConnectionUseCase
@@ -46,7 +65,12 @@ public final class KeyboardEditorViewModel {
     @ObservationIgnored private let keyboardSource: KeyboardSourceUseCase?
     @ObservationIgnored private let observeAttachedKeyboards: ObserveAttachedKeyboardsUseCase?
     @ObservationIgnored private let selectKeyboardUseCase: SelectKeyboardUseCase?
-    @ObservationIgnored private let appendStroke = AppendStrokeUseCase()
+    @ObservationIgnored private let keyboardOptions: KeyboardOptionsUseCase?
+    @ObservationIgnored let rearrange = RearrangeUseCase()
+    /// The modifiers held on the Mac's keyboard while typing keys, at most — and whether a key went down with them.
+    @ObservationIgnored var typedModifiers: Modifiers = []
+    @ObservationIgnored var typedKeyWhileHeld = false
+    @ObservationIgnored let appendStroke = AppendStrokeUseCase()
     @ObservationIgnored private let removeLastStrokeUseCase = RemoveLastStrokeUseCase()
     @ObservationIgnored private let setAction = SetActionUseCase()
     @ObservationIgnored private let setPressDelay = SetPressDelayUseCase()
@@ -66,7 +90,7 @@ public final class KeyboardEditorViewModel {
         identifyKeyboard: IdentifyKeyboardUseCase, resolveLayout: ResolveLayoutUseCase,
         chooseLayout: ChooseLayoutUseCase, readKeyboard: ReadKeyboardUseCase, saveKeyboard: SaveKeyboardUseCase,
         keyboardSource: KeyboardSourceUseCase? = nil, observeAttachedKeyboards: ObserveAttachedKeyboardsUseCase? = nil,
-        selectKeyboard: SelectKeyboardUseCase? = nil
+        selectKeyboard: SelectKeyboardUseCase? = nil, keyboardOptions: KeyboardOptionsUseCase? = nil
     ) {
         self.observeConnection = observeConnection
         retryConnectionUseCase = retryConnection
@@ -78,6 +102,8 @@ public final class KeyboardEditorViewModel {
         self.keyboardSource = keyboardSource
         self.observeAttachedKeyboards = observeAttachedKeyboards
         selectKeyboardUseCase = selectKeyboard
+        self.keyboardOptions = keyboardOptions
+        knownModels = keyboardOptions?.knownModels() ?? []
     }
 
     /// Follows the keyboard, and the keyboards plugged in; one that comes is identified at once.
@@ -109,7 +135,29 @@ public final class KeyboardEditorViewModel {
     var keyboard: ConnectedKeyboard? { connection.keyboard }
 
     var capabilities: KeyboardCapabilities? {
-        identification.map { KeyboardCapabilities(commands: $0.commands) }
+        identification.map { KeyboardCapabilities(commands: $0.commands, options: currentOptions) }
+    }
+
+    /// Which keyboard is connected, as its options know it — once it is identified.
+    var currentModel: KeyboardModel? {
+        guard let keyboard, let identification else { return nil }
+        return KeyboardModel(usb: keyboard.usb, identification: identification)
+    }
+
+    /// The connected keyboard's options — a simulated keyboard's own (`simulatorOptions`).
+    var currentOptions: KeyboardOptions? {
+        currentModel.map { source.isSimulated ? simulatorOptions[$0] ?? .defaults(for: $0) : options(for: $0) }
+    }
+
+    /// The options kept for `model`, or what it starts with.
+    func options(for model: KeyboardModel) -> KeyboardOptions {
+        modelOptions[model] ?? keyboardOptions?.options(for: model) ?? .defaults(for: model)
+    }
+
+    /// Whether a lighting save to the connected 1189:8890 ends with the save that stops its key repeat — read at every
+    /// write, so a change in Settings applies at once.
+    public var preventsLightingKeyRepeat: Bool {
+        currentOptions?.preventsLightingKeyRepeat ?? true
     }
 
     /// Connected, identified and not busy.
@@ -156,7 +204,10 @@ public final class KeyboardEditorViewModel {
         connectionSerial += 1
         identification = nil
         selection = nil
+        group = []
+        drag = nil
         held = []
+        isTypingKeys = false
         // A sheet for the keyboard that went goes with it; the next one asks again if it needs to. So does a
         // question about leaving it.
         isChoosingLayout = false
@@ -179,7 +230,8 @@ public final class KeyboardEditorViewModel {
         activity = .identifying
         let identified: KeyboardIdentification?
         do {
-            identified = try await identifyKeyboard.execute(keyboard)
+            identified = try await identifyKeyboard.execute(
+                keyboard, options: source.isSimulated ? SimulatorOptions(kept: simulatorOptions) : nil)
         } catch {
             identified = nil
         }
@@ -193,17 +245,27 @@ public final class KeyboardEditorViewModel {
             return
         }
         identification = identified
-        let capabilities = KeyboardCapabilities(commands: identified.commands)
+        if let model = currentModel {
+            modelOptions[model] = keyboardOptions?.options(for: model)
+            if !source.isSimulated, model.hasOptions, !knownModels.contains(model) {
+                keyboardOptions?.remember(model)
+                knownModels = keyboardOptions?.knownModels() ?? knownModels
+            }
+        }
+        let capabilities = KeyboardCapabilities(commands: identified.commands, options: currentOptions)
         let resolved = resolveLayout.execute(keyboard, identification: identified)
         resolvedLayout = resolved
         configuration = KeyboardConfiguration(layerCount: capabilities.layerCount)
         layer = min(layer, capabilities.layerCount - 1)
         if !availableTabs.contains(tab) { tab = .keys }
         isChoosingLayout = resolved.needsChoice
+        var readFailed = false
         if capabilities.reading == .onConnect {
-            await read(announce: false)
+            readFailed = await performRead(announce: false) == false
         }
-        if let identity = identified.identity, !identity.isKnownType, serial == connectionSerial {
+        // A read that failed in a format that may be wrong says where to change it, in place of this.
+        if let identity = identified.identity, !identity.isKnownType, serial == connectionSerial,
+           !(readFailed && identified.formatMayBeWrong) {
             show(.untestedFirmware(type: identity.type))
         }
     }
@@ -211,23 +273,34 @@ public final class KeyboardEditorViewModel {
     // MARK: - Reading and saving
 
     public func read(announce: Bool = true) async {
-        guard canRead, let capabilities, let layout = resolvedLayout?.layout else { return }
+        await performRead(announce: announce)
+    }
+
+    /// Whether the read went through — nil when there was nothing to read or the keyboard changed. A read that came back
+    /// short in a format that may be wrong didn't: what did come may be another format's records (a standard keyboard
+    /// answers a legacy read with fewer records), so it says where to change the format.
+    @discardableResult
+    private func performRead(announce: Bool) async -> Bool? {
+        guard canRead, let capabilities, let layout = resolvedLayout?.layout else { return nil }
         let serial = connectionSerial
         activity = .reading
         let outcome = await readKeyboard.execute(configuration, capabilities: capabilities, layout: layout)
         guard serial == connectionSerial else {
             await keyboardChangedDuringWork()
-            return
+            return nil
         }
         activity = nil
         configuration = outcome.configuration
-        if outcome.error != nil {
-            show(.readFailed)
+        let formatMayBeWrong = identification?.formatMayBeWrong == true
+        if outcome.error != nil || (!outcome.unread.isEmpty && formatMayBeWrong) {
+            show(formatMayBeWrong ? .readFailedTryOtherFormat : .readFailed)
+            return false
         } else if !outcome.unread.isEmpty {
             show(.readIncomplete)
         } else if announce {
             show(.readComplete)
         }
+        return true
     }
 
     public func save() async {
@@ -287,6 +360,8 @@ public final class KeyboardEditorViewModel {
         resolvedLayout = chooseLayoutUseCase.execute(resolved, layout: layout, rotation: rotation, for: keyboard.usb)
         isChoosingLayout = false
         if let selection, resolvedLayout?.layout.controls.contains(selection) == false { self.selection = nil }
+        if let controls = resolvedLayout?.layout.controls { group.formIntersection(controls) }
+        drag = nil
     }
 
     /// One of the cross-platform app's layouts by its name, or with nil the keyboard's own — only turned.
@@ -319,13 +394,14 @@ public final class KeyboardEditorViewModel {
     public func select(_ control: ControlRef) {
         guard isReady else { return }
         selection = control.id
+        group = []
     }
 
     private var target: EditTarget? {
         capabilities.map { EditTarget(capabilities: $0, layer: layer, control: selection) }
     }
 
-    private func edit(_ change: (inout KeyboardConfiguration, EditTarget) -> EditOutcome) {
+    func edit(_ change: (inout KeyboardConfiguration, EditTarget) -> EditOutcome) {
         guard isReady, let target else { return }
         report(change(&configuration, target))
     }
@@ -376,7 +452,15 @@ public final class KeyboardEditorViewModel {
         edit { setKeyDelayUseCase.execute(milliseconds: milliseconds, in: &$0, at: $1) }
     }
 
+    /// The selected key — or the keys chosen together.
     public func clearSelected() {
+        guard group.isEmpty else {
+            guard isReady, let capabilities else { return }
+            for control in group.sorted() {
+                report(clear.execute(in: &configuration, at: EditTarget(capabilities: capabilities, layer: layer, control: control)))
+            }
+            return
+        }
         edit { clear.execute(in: &$0, at: $1) }
     }
 
@@ -398,7 +482,7 @@ public final class KeyboardEditorViewModel {
         edit { setLighting.execute(keyColor: color.keyColor, in: &$0, at: $1) }
     }
 
-    private func report(_ outcome: EditOutcome) {
+    func report(_ outcome: EditOutcome) {
         switch outcome {
         case .applied: break
         case .needsSelection: show(.selectControlFirst)
@@ -460,7 +544,7 @@ public final class KeyboardEditorViewModel {
 
     /// Asks first only when the changes could still be saved: once their keyboard has gone, or none opened, they
     /// can't be, and the switch is made at once.
-    private func request(_ change: KeyboardSwitch) async {
+    func request(_ change: KeyboardSwitch) async {
         if hasUnsavedChanges, keyboard != nil, identification != nil {
             pendingSwitch = change
         } else {
@@ -476,6 +560,38 @@ public final class KeyboardEditorViewModel {
             guard let keyboardSource, let new = Self.source(simulator: id), new != source else { return }
             await keyboardSource.select(new)
             source = new
+        case .communication(let choice):
+            await applyCommunication(choice)
+        }
+    }
+
+    /// Talks to the connected keyboard as `choice` says from now on: identifies it again, which settles the format,
+    /// and reads it in that.
+    private func applyCommunication(_ choice: CommunicationChoice) async {
+        guard let model = currentModel, case .identified = model, activity == nil, var options = currentOptions else { return }
+        options.recordFormat = choice.recordFormat
+        setCurrentOptions(options)
+        identification = nil
+        selection = nil
+        group = []
+        drag = nil
+        await identify()
+    }
+
+    /// Keeps `options` for `model`; the connected keyboard's capabilities follow at once.
+    func setOptions(_ options: KeyboardOptions, for model: KeyboardModel) {
+        keyboardOptions?.save(options, for: model)
+        modelOptions[model] = keyboardOptions?.options(for: model) ?? options
+    }
+
+    /// Keeps `options` for the connected keyboard — for a simulated one, only while the app runs and apart from a
+    /// real keyboard's, so trying a setting on the simulator changes no keyboard's.
+    func setCurrentOptions(_ options: KeyboardOptions) {
+        guard let model = currentModel else { return }
+        if source.isSimulated {
+            simulatorOptions[model] = options
+        } else {
+            setOptions(options, for: model)
         }
     }
 
@@ -492,7 +608,7 @@ public final class KeyboardEditorViewModel {
         notice = nil
     }
 
-    private func show(_ notice: Notice) {
+    func show(_ notice: Notice) {
         self.notice = notice
         noticeTask?.cancel()
         noticeTask = Task { [weak self] in

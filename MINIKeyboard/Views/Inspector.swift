@@ -9,16 +9,30 @@ struct Inspector: View {
         VStack(alignment: .leading, spacing: 14) {
             if let selection = editor.selectionState {
                 selected(selection)
+            } else if editor.groupCount > 1 {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(editor.groupCount) keys and knobs chosen")
+                        .font(.title3.weight(.semibold))
+                    Text("Drag one of them to move them all. Click a key to work on it alone.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
-                Text("Select a key or knob.")
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Select a key or knob.")
+                        .foregroundStyle(.secondary)
+                    Text("Drag a key onto another to swap them. Drag from an empty spot to choose several.")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             // They clear what keys and knobs do, not their lights, so the lighting page goes without them.
             if editor.tab != .lighting {
                 HStack {
                     Button("Clear") { editor.clearSelected() }
-                        .disabled(!editor.isReady || editor.selectedControl == nil)
+                        .disabled(!editor.isReady || editor.selectedControl == nil && editor.groupCount < 2)
                     Button("Clear Layer") { editor.clearLayer() }
                         .disabled(!editor.isReady)
                 }

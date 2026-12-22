@@ -65,10 +65,13 @@ Den signerade och notariserade appen finns på sidan [Releases](https://github.c
 
 - macOS 14.0 (Sonoma) eller senare
 - `1189:8890` kräver ingen behörighet: appen skriver direkt till tangentbordets konfigurationsgränssnitt via USB och
-  läser aldrig det du skriver.
+  läser aldrig det du skriver. Det enda undantaget är **Skriv på tangentbordet**, medan det är på.
 - De övriga tangentborden ställs in via sitt första USB-gränssnitt, precis som tillverkarens app gör. Om macOS
   behandlar gränssnittet som ett tangentbord öppnar systemet det för en app först när appen har tillåtits under
   Övervakning av inmatning; fram till dess talar appen om det och erbjuder sig att öppna Integritet och säkerhet.
+- Behörigheten Hjälpmedel är valfri: den behövs bara för att **Skriv på tangentbordet** även ska ta emot
+  kortkommandon som macOS behåller för egen del, till exempel ⌘Tab och ⌘Space. Appen ber aldrig om den på eget
+  initiativ; **Inställningar ▸ Behörigheter** visar hur du tillåter den, under det namn som din macOS använder.
 
 ## Bygga
 
@@ -117,12 +120,18 @@ Debug-byggen erbjuder alla typer (de andra rapport-ID:na för `1189:8890`, äldr
    tillverkarens app, eller för `1189:8890` antal tangenter, tangenter per rad och vred – och hur tangentbordet
    ligger framför dig. Appen kommer ihåg båda för det USB-ID:t. **Form…** och **Rotera** (⌘T) ändrar dem senare;
    ett tangentbord som har angett sin form kan bara roteras.
-3. Välj ett lager och sedan tangenten eller vredets åtgärd på tangentbordet.
+3. Välj ett lager och sedan tangenten eller vredets åtgärd på tangentbordet. Dra en tangent eller en vredåtgärd till
+   en annan för att byta plats på dem. Dra från en tom plats för att markera flera och dra sedan en av dem för att
+   flytta alla.
 4. Ge den en åtgärd:
    - **Tangenter** – håll ned specialtangenter (⌃ ⌥ ⇧ ⌘ och de högra) och klicka sedan på tangenter; varje klick
      lägger till en tangenttryckning. **Endast specialtangenter** gör tangenten till en specialtangent. **QWERTY**
      visar tangenterna som på ett tangentbord i full storlek, **ABC** i grupper; bara de tangenter som tangentbordet
      tar emot går att klicka på.
+   - **Skriv på tangentbordet**, bredvid **QWERTY** och **ABC** – tryck på tangenterna på ditt eget tangentbord i
+     stället för att klicka på dem. Specialtangenter som du håller ned följer med, och enbart specialtangenter gör
+     tangenten till en specialtangent. Medan det är på går kortkommandon till tangenten, inte till appen. Med
+     behörigheten Hjälpmedel (se Krav) gäller det även ⌘Tab, ⌘Space och de andra som macOS behåller för egen del.
    - **Multimedia**, **Mus** – ersätter det som tangenten gjorde tidigare.
    - **LED** – lagrets belysning; med nyare fast programvara markerar du en av tangenterna 1–16 för att ge den en
      färg.
@@ -134,12 +143,23 @@ I **Inställningar** (⌘,) väljer du gränssnittets språk (ett av de 22 eller
 utseende, och under Om finns versionen och licenserna för öppen källkod. Med ett uppdateringsflöde (se ovan) finns
 **Leta efter uppdateringar…** direkt under Inställningar… i appmenyn.
 
-Under **Inställningar ▸ Allmänt ▸ Kringgå fel i fast programvara** finns
-**Förhindra tangentupprepning efter ändrad belysning**, som är på som standard. När belysningen har sparats upprepar
-den fasta programvaran i `1189:8890` en tangents första tecken i all oändlighet – tillverkarens program gör
-likadant – så appen skickar ytterligare en sparning, utan någon tangent, efter belysningen. Om inställningen är av
-skickar appen exakt det som tillverkarens program skickar. Det tangentbordet glömmer dessutom sin belysning när det
-kopplas ur.
+**Inställningar ▸ Tangentbord** har alternativ för varje tangentbord som du har anslutit. Tangentbord som anger
+samma sak delar dem.
+
+Under **Inställningar ▸ Tangentbord ▸ Kringgå fel i fast programvara** finns **Förhindra tangentupprepning efter
+ändrad belysning**, som är på som standard. När belysningen har sparats upprepar den fasta programvaran i
+`1189:8890` en tangents första tecken i all oändlighet – tillverkarens program gör likadant – så appen skickar
+ytterligare en sparning, utan någon tangent, efter belysningen. Om inställningen är av skickar appen exakt det som
+tillverkarens program skickar. Det tangentbordet glömmer dessutom sin belysning när det kopplas ur.
+
+För `1189:8890` lägger **F13–F24** och **Fler multimediatangenter** till tangenter som tillverkarens program inte
+erbjuder. De har testats på ett tangentbord med rapport-ID 3, där de är på från början. Med rapport-ID 0 eller 2 har
+F13–F24 inte testats och är av från början, och de andra multimediatangenterna kan inte läggas till.
+
+För ett tangentbord som anger sin typ bestämmer **Kommunikation** hur appen talar med det. **Automatiskt** följer
+den angivna typen och frågar en typ som inte har testats på båda sätten; **Äldre** och **Standard** låser ett av
+dem. Prova ett annat alternativ om tangenter inte läses eller sparas rätt. Det finns också i
+**Tangentbordsinformation** (ⓘ).
 
 ## Struktur
 
@@ -173,4 +193,4 @@ Noll varningar under Swift 6 är ribban. Varningar åtgärdas, de stängs inte a
   bara det som har ställts in i den.
 - Ett tangentbord i taget är öppet. Om flera är anslutna väljer du vilket med knappen bredvid anslutningsstatusen;
   appen öppnar det som valdes senast, eller annars det första den hittar, med `1189:8890` först.
-- Musrörelser och dragning erbjuds inte.
+- En tangent kan varken flytta musen eller dra.

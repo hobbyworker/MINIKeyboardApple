@@ -52,6 +52,7 @@ struct MINIKeyboardApp: App {
 
         Window(Text("Settings"), id: PreferenceView.windowID) {
             PreferenceView(extraPanes: Self.extraPanes)
+                .environment(editor)
                 .preferredColorScheme(appearance.colorScheme)
                 .westernDigits()
         }
@@ -59,6 +60,18 @@ struct MINIKeyboardApp: App {
         .defaultPosition(.center)
         // Not listed in the Window menu — Settings… opens it.
         .commandsRemoved()
+
+        #if !APP_STORE
+        Window(AppDisplayName.current, id: SystemShortcutsPermissionView.windowID) {
+            SystemShortcutsPermissionView()
+                .preferredColorScheme(appearance.colorScheme)
+                .westernDigits()
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        // Opened only from the note under Type on Keyboard.
+        .commandsRemoved()
+        #endif
     }
 
     /// Settings' panes from outside the repository — whatever this build was compiled with (`BrandComposition`).
@@ -129,7 +142,7 @@ private struct KeyboardCommands: Commands {
             // ⌘⌫ rather than a bare ⌫, which would take Delete away from the delay fields.
             Button("Clear Key") { editor.clearSelected() }
                 .keyboardShortcut(.delete)
-                .disabled(!editor.isReady || editor.selectedControl == nil)
+                .disabled(!editor.isReady || editor.selectedControl == nil && editor.groupCount < 2)
             Button("Clear Layer") { editor.clearLayer() }
                 .keyboardShortcut(.delete, modifiers: [.command, .shift])
                 .disabled(!editor.isReady)

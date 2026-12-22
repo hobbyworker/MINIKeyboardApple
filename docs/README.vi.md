@@ -65,10 +65,13 @@ Mở `MINIKeyboard-<phiên bản>.dmg` rồi kéo MINIKeyboard vào thư mục �
 
 - macOS 14.0 (Sonoma) trở lên
 - `1189:8890` không cần cấp quyền gì. Ứng dụng ghi trực tiếp vào kênh cấu hình của bàn phím đó qua USB và không bao giờ
-  đọc nội dung bạn gõ.
+  đọc nội dung bạn gõ. Ngoại lệ duy nhất là **Gõ trên bàn phím**, khi đang bật.
 - Các bàn phím còn lại được cấu hình qua giao diện USB đầu tiên, giống như ứng dụng của nhà sản xuất. Nếu macOS coi giao
   diện đó là bàn phím, macOS chỉ mở nó cho ứng dụng đã được cho phép Giám sát đầu vào. Khi chưa được cho phép, ứng dụng
   sẽ báo cho bạn biết và đề nghị mở Quyền riêng tư & Bảo mật.
+- Quyền Trợ năng là tùy chọn: chỉ để **Gõ trên bàn phím** nhận cả những phím tắt mà macOS giữ cho riêng mình, như ⌘Tab
+  và ⌘Space. Ứng dụng không bao giờ tự yêu cầu quyền này; **Cài đặt ▸ Quyền** chỉ cách cấp quyền, theo tên mà macOS của
+  bạn dùng.
 
 ## Build
 
@@ -115,11 +118,16 @@ Trong **Cửa sổ ▸ Nhật ký thiết bị**, bạn có thể xem mọi báo
    hoặc với `1189:8890` là số phím, số phím mỗi hàng và số núm xoay — cùng hướng đặt bàn phím trước mặt bạn. Ứng dụng
    ghi nhớ theo từng USB ID. Sau này bạn có thể đổi bằng **Hình dạng…** và **Xoay** (⌘T). Bàn phím đã cho biết hình
    dạng thì chỉ xoay được.
-3. Chọn lớp, rồi chọn phím hoặc thao tác núm xoay trên hình bàn phím.
+3. Chọn lớp, rồi chọn phím hoặc thao tác núm xoay trên hình bàn phím. Kéo một phím hoặc thao tác núm xoay lên một phím
+   hoặc thao tác khác để hoán đổi. Kéo từ chỗ trống để chọn nhiều mục, rồi kéo một trong số đó để di chuyển tất cả.
 4. Gán tác vụ.
    - **Phím** — giữ phím bổ trợ (⌃ ⌥ ⇧ ⌘ và các phím bên phải), rồi nhấp vào phím. Mỗi lần nhấp thêm một lần nhấn.
      **Chỉ phím bổ trợ** biến phím đó thành phím bổ trợ. **QWERTY** xếp phím như bàn phím đầy đủ, còn **ABC** xếp theo
      nhóm. Chỉ nhấp được những phím mà bàn phím nhận.
+   - **Gõ trên bàn phím**, cạnh **QWERTY** và **ABC** — nhấn phím trên bàn phím của bạn thay vì nhấp vào phím. Các phím
+     bổ trợ đang giữ cũng được thêm vào, còn nếu chỉ nhấn phím bổ trợ thì phím đó trở thành phím bổ trợ. Khi đang bật,
+     phím tắt đi vào phím chứ không đến ứng dụng. Với quyền Trợ năng (xem Yêu cầu), ⌘Tab, ⌘Space và các phím tắt khác
+     mà macOS giữ cho riêng mình cũng đi vào phím.
    - **Đa phương tiện**, **Chuột** — thay thế tác vụ trước đó của phím.
    - **LED** — đèn của lớp. Với chương trình cơ sở mới, chọn một trong các phím 1–16 để đặt màu cho phím đó.
    - **Độ trễ** — trên chương trình cơ sở có ghi nhớ độ trễ.
@@ -129,10 +137,21 @@ Trong **Cài đặt** (⌘,), bạn chọn ngôn ngữ giao diện (một trong 
 tối; trong Giới thiệu, bạn xem được phiên bản và giấy phép nguồn mở. Nếu có feed cập nhật (xem ở trên),
 **Kiểm tra bản cập nhật…** nằm ngay dưới Cài đặt… trong menu ứng dụng.
 
-Trong **Cài đặt ▸ Chung ▸ Khắc phục lỗi firmware**, **Ngăn lặp phím sau khi thay đổi đèn** được bật sẵn.
-Firmware của `1189:8890` lặp lại không ngừng ký tự đầu tiên của phím sau khi lưu đèn (phần mềm của nhà sản
-xuất cũng vậy), nên ứng dụng gửi thêm một lệnh lưu không kèm phím nào sau đèn. Khi tắt, ứng dụng chỉ gửi đúng
-những gì phần mềm của nhà sản xuất gửi. Bàn phím này cũng quên cài đặt đèn khi rút ra.
+**Cài đặt ▸ Bàn phím** có tùy chọn cho từng bàn phím bạn đã kết nối. Các bàn phím báo cùng thông tin sẽ dùng chung tùy
+chọn.
+
+Trong **Cài đặt ▸ Bàn phím ▸ Khắc phục lỗi firmware**, **Ngăn lặp phím sau khi thay đổi đèn** được bật sẵn. Firmware
+của `1189:8890` lặp lại không ngừng ký tự đầu tiên của phím sau khi lưu đèn (phần mềm của nhà sản xuất cũng vậy), nên
+ứng dụng gửi thêm một lệnh lưu không kèm phím nào sau đèn. Khi tắt, ứng dụng chỉ gửi đúng những gì phần mềm của nhà sản
+xuất gửi. Bàn phím này cũng quên cài đặt đèn khi rút ra.
+
+Với `1189:8890`, **F13–F24** và **Thêm phím đa phương tiện** thêm những phím mà phần mềm của nhà sản xuất không có. Các
+phím này đã được kiểm thử trên bàn phím có ID báo cáo 3 và được bật sẵn ở đó. Với ID báo cáo 0 hoặc 2, F13–F24 chưa
+được kiểm thử và ban đầu tắt, còn các phím đa phương tiện khác thì không thêm được.
+
+Với bàn phím có báo loại, **Giao tiếp** quyết định cách ứng dụng giao tiếp với nó. **Tự động** theo loại mà bàn phím
+báo và hỏi bằng cả hai cách với loại chưa được kiểm thử; **Cũ** và **Chuẩn** cố định một cách. Nếu phím không được đọc
+hoặc lưu đúng, hãy thử tùy chọn khác. Tùy chọn này cũng có trong **Thông tin bàn phím** (ⓘ).
 
 ## Cấu trúc
 
@@ -168,4 +187,4 @@ Tiêu chuẩn là không có cảnh báo nào với Swift 6. Cảnh báo đượ
 - Mỗi lần chỉ mở một bàn phím. Nếu cắm nhiều bàn phím, nút bên cạnh trạng thái kết nối dùng để chọn;
   ứng dụng mở bàn phím đã chọn lần trước, nếu không thì bàn phím tìm thấy đầu tiên — `1189:8890`
   được ưu tiên.
-- Không hỗ trợ di chuyển chuột và kéo thả.
+- Không thể gán di chuyển chuột hay kéo chuột cho phím.

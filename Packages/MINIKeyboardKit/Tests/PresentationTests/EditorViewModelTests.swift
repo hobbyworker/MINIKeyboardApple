@@ -25,7 +25,10 @@ final class FakeConnection: KeyboardConnectionRepository, KeyboardSourceReposito
     /// The keyboard on USB until a test switches; the switches, in order.
     private(set) var sources: [KeyboardSource] = []
 
-    func current() async -> KeyboardSource { .hardware }
+    /// What the app starts on.
+    var initial: KeyboardSource = .hardware
+
+    func current() async -> KeyboardSource { initial }
     func select(_ source: KeyboardSource) async { sources.append(source) }
 }
 
@@ -41,6 +44,7 @@ final class FakeDevice: KeyboardDeviceRepository {
     /// Controls whose answers don't come.
     var unread: Set<ControlID> = []
     var failWrite: KeyboardDeviceError?
+    var failRead: KeyboardDeviceError?
     var keeps: (KeyAction) -> KeyAction = { $0 }
     var holds: Set<Call> = []
     private(set) var writes: [KeyboardConfiguration] = []
@@ -71,8 +75,16 @@ final class FakeDevice: KeyboardDeviceRepository {
     func readActions(layer: Int, format: RecordFormat, layout: KeyboardLayout) async throws(KeyboardDeviceError) -> LayerRead {
         reads += 1
         await wait(.read)
+        if let failRead { throw failRead }
         let held = actions.merging(written[layer] ?? [:]) { $1 }.filter { !unread.contains($0.key) }
         return LayerRead(actions: held, unread: unread)
+    }
+
+    /// The formats a read is answered in.
+    var answeringFormats: Set<RecordFormat> = [.standard, .legacy]
+
+    func readAnswer(in format: RecordFormat) async throws(KeyboardDeviceError) -> ReadAnswer {
+        answeringFormats.contains(format) ? ReadAnswer(records: 24, isWhole: true) : .nothing
     }
 
     nonisolated func storedForm(of action: KeyAction, format: RecordFormat) -> KeyAction? { action }
@@ -91,6 +103,16 @@ final class FakeDevice: KeyboardDeviceRepository {
             }
         }
     }
+}
+
+final class Options: KeyboardOptionsRepository, @unchecked Sendable {
+    var kept: [KeyboardModel: KeyboardOptions] = [:]
+    var known: [KeyboardModel] = []
+
+    func options(for model: KeyboardModel) -> KeyboardOptions { kept[model] ?? .defaults(for: model) }
+    func save(_ options: KeyboardOptions, for model: KeyboardModel) { kept[model] = options }
+    func knownModels() -> [KeyboardModel] { known }
+    func remember(_ model: KeyboardModel) { if !known.contains(model) { known.append(model) } }
 }
 
 final class Profiles: LayoutProfileRepository, @unchecked Sendable {
@@ -120,16 +142,19 @@ struct EditorViewModelTests {
     ], selected: "a")
     static let simulated8890 = SimulatedModel.all.first { $0.id == "8890-3" }!
 
+    let options = Options()
+
     func editor() -> KeyboardEditorViewModel {
         let editor = KeyboardEditorViewModel(
             observeConnection: ObserveConnectionUseCase(repository: connection),
             retryConnection: RetryConnectionUseCase(repository: connection),
-            identifyKeyboard: IdentifyKeyboardUseCase(repository: device, attempts: 1),
+            identifyKeyboard: IdentifyKeyboardUseCase(repository: device, options: options, attempts: 1),
             resolveLayout: ResolveLayoutUseCase(profiles: profiles), chooseLayout: ChooseLayoutUseCase(profiles: profiles),
             readKeyboard: ReadKeyboardUseCase(repository: device), saveKeyboard: SaveKeyboardUseCase(repository: device),
             keyboardSource: KeyboardSourceUseCase(repository: connection),
             observeAttachedKeyboards: ObserveAttachedKeyboardsUseCase(repository: connection),
-            selectKeyboard: SelectKeyboardUseCase(repository: connection))
+            selectKeyboard: SelectKeyboardUseCase(repository: connection),
+            keyboardOptions: KeyboardOptionsUseCase(repository: options))
         editor.start()
         return editor
     }
@@ -176,12 +201,13 @@ struct EditorViewModelTests {
         #expect(!editor.hasUnsavedChanges)
         #expect(device.writes.count == 1)
 
-        // The Windows tool's keys, in its arrangement: no F13–F24, non-US keys or Keypad Enter.
+        // The Windows tool's keys, in its arrangement — no non-US keys or Keypad Enter — and F13–F24, which report ID 3
+        // was seen to take.
         #expect(editor.vendorKeyArrangement == .alphabetical)
-        #expect(editor.moreKeys.isEmpty)
+        #expect(editor.moreKeys.count == 12)
         #expect(editor.keyBoard.filter { !$0.isEnabled }.map(\.face) == [.key(KeyUsage.named(0x58)!)])
-        #expect(editor.keyGroups.first { $0.kind == .functionKeys }?.keys.count == 12)
-        #expect(editor.keyGroups.flatMap(\.keys).count == 95)
+        #expect(editor.keyGroups.first { $0.kind == .functionKeys }?.keys.count == 24)
+        #expect(editor.keyGroups.flatMap(\.keys).count == 107)
         editor.press(KeyUsage.named(0x58)!)
         #expect(editor.notice == .unsupported)
         #expect(!editor.hasUnsavedChanges)
@@ -226,7 +252,7 @@ struct EditorViewModelTests {
         ]))
     }
 
-    @Test func editsNeedASelectionAndRoom() async {
+    @Test func editsNeedASelectionAndRoom() async throws {
         let editor = editor()
         connection.continuation.yield(.connected(Self.k8890))
         await settle(editor) { editor.isReady }
@@ -235,6 +261,9 @@ struct EditorViewModelTests {
         editor.select(.key(1))
         for _ in 0..<6 { editor.press(Self.a) }
         #expect(editor.notice == .full(5))
+        #expect(editor.mediaChoices.count == 21)
+        let id = try #require(editor.keyboardSettings.first?.id)
+        editor.setExtension(.mediaKeys, false, for: id)
         #expect(editor.mediaChoices == [.playPause, .previousTrack, .nextTrack, .mute, .volumeUp, .volumeDown])
         editor.assign(.calculator)
         #expect(editor.notice == .unsupported)
@@ -647,7 +676,7 @@ struct EditorViewModelTests {
         let editor = KeyboardEditorViewModel(
             observeConnection: ObserveConnectionUseCase(repository: connection),
             retryConnection: RetryConnectionUseCase(repository: connection),
-            identifyKeyboard: IdentifyKeyboardUseCase(repository: device, attempts: 1),
+            identifyKeyboard: IdentifyKeyboardUseCase(repository: device, options: options, attempts: 1),
             resolveLayout: ResolveLayoutUseCase(profiles: profiles), chooseLayout: ChooseLayoutUseCase(profiles: profiles),
             readKeyboard: ReadKeyboardUseCase(repository: device), saveKeyboard: SaveKeyboardUseCase(repository: device))
         editor.start()
@@ -903,5 +932,227 @@ struct DisplayTablesTests {
         #expect(info.interfaces.map(\.isConfiguration) == [false, true, false, false])
         #expect(info.channel == KeyboardInfo.Channel(interface: 1, path: .usb(outEndpoint: 0x02), reportID: 3, reportLength: 65))
         #expect(info.commands == .packets(reportID: 3))
+    }
+}
+
+// MARK: - 1.3.0
+
+extension EditorViewModelTests {
+
+    /// A 6add1 standard keyboard, read.
+    func standardKeyboard() async -> KeyboardEditorViewModel {
+        device.identity = KeyboardIdentity(keyCount: 6, knobCount: 1, type: 10)
+        device.actions = [.key(number: 1): .media(.mute), .key(number: 2): .media(.playPause),
+                          .key(number: 3): .media(.stop), .key(number: 4): .media(.volumeUp)]
+        let editor = editor()
+        connection.continuation.yield(.connected(Self.k8840))
+        await settle(editor) { editor.isReady && device.reads > 0 }
+        return editor
+    }
+
+    func center(_ editor: KeyboardEditorViewModel, _ ref: ControlRef) -> LayoutPoint {
+        let rect = editor.drawing!.controls.first { $0.ref == ref }!.rect
+        return LayoutPoint(x: rect.midX, y: rect.midY)
+    }
+
+    func caption(_ editor: KeyboardEditorViewModel, _ ref: ControlRef) -> ActionCaption? {
+        editor.drawing?.controls.first { $0.ref == ref }?.caption
+    }
+
+    @Test func aKeyDraggedOntoAnotherTradesActions() async {
+        let editor = await standardKeyboard()
+        editor.dragBegan(at: center(editor, .key(1)))
+        editor.dragMoved(to: center(editor, .key(2)))
+        #expect(editor.drawing?.controls.first { $0.ref == .key(2) }?.isDropTarget == true)
+        editor.dragEnded(at: center(editor, .key(2)))
+        #expect(caption(editor, .key(1)) == .media(.playPause))
+        #expect(caption(editor, .key(2)) == .media(.mute))
+        #expect(editor.selectedControl == .key(2))
+        #expect(editor.hasUnsavedChanges)
+    }
+
+    @Test func keysChosenTogetherMoveTogether() async {
+        let editor = await standardKeyboard()
+        // 6add1 has three keys to a row: 1 2 3 over 4 5 6. A rectangle over 1 and 2.
+        let one = center(editor, .key(1)), two = center(editor, .key(2))
+        editor.dragBegan(at: LayoutPoint(x: one.x, y: one.y - 80))
+        editor.dragEnded(at: two)
+        #expect(editor.groupCount == 2)
+        #expect(editor.selectedControl == nil)
+        // Dragged one place right: 1 → 2, 2 → 3, and 3 fills the place 1 left.
+        editor.dragBegan(at: one)
+        editor.dragEnded(at: two)
+        #expect(caption(editor, .key(1)) == .media(.stop))
+        #expect(caption(editor, .key(2)) == .media(.mute))
+        #expect(caption(editor, .key(3)) == .media(.playPause))
+        #expect(editor.groupCount == 2)
+        #expect(editor.drawing?.controls.filter(\.isGrouped).map(\.ref) == [.key(2), .key(3)])
+        // Key 3 onto key 4 would put key 2 left of the keys, onto nothing.
+        editor.dragBegan(at: center(editor, .key(3)))
+        editor.dragMoved(to: center(editor, .key(4)))
+        #expect(editor.drawing?.controls.contains(where: \.isDropTarget) == false)
+        #expect(editor.drawing?.controls.filter(\.isDragged).count == 2)
+        editor.dragEnded(at: center(editor, .key(4)))
+        #expect(caption(editor, .key(2)) == .media(.mute))
+        #expect(editor.notice == .cannotMoveThere)
+    }
+
+    @Test func keysTypedOnTheMacGoToTheSelectedKey() async {
+        let editor = await standardKeyboard()
+        editor.select(.key(5))
+        // Not while typing is off.
+        editor.typed(keyCode: 0x00, modifierFlags: 0)
+        #expect(!editor.hasUnsavedChanges)
+        editor.isTypingKeys = true
+        // ⌘ (left) and C, then right ⇧ alone.
+        editor.typedModifiersChanged(keyCode: 0x37, modifierFlags: 0x0008)
+        editor.typed(keyCode: 0x08, modifierFlags: 0x0008)
+        editor.typedModifiersChanged(keyCode: 0x37, modifierFlags: 0)
+        #expect(caption(editor, .key(5)) == .presses("⌘C"))
+        editor.select(.key(6))
+        editor.typedModifiersChanged(keyCode: 0x3C, modifierFlags: 0x0004)
+        editor.typedModifiersChanged(keyCode: 0x3C, modifierFlags: 0)
+        #expect(caption(editor, .key(6)) == .presses("R⇧"))
+        // A key typed with no modifier does not stop a modifier pressed after it from counting alone.
+        editor.select(.key(4))
+        editor.typed(keyCode: 0x00, modifierFlags: 0)
+        #expect(caption(editor, .key(4)) == .presses("A"))
+        editor.select(.key(3))
+        editor.typedModifiersChanged(keyCode: 0x3B, modifierFlags: 0x0001)
+        editor.typedModifiersChanged(keyCode: 0x3B, modifierFlags: 0)
+        #expect(caption(editor, .key(3)) == .presses("⌃"))
+        // ⌘Tab, which macOS keeps: the window stops being key before ⌘ comes up, which adds nothing.
+        editor.typedModifiersChanged(keyCode: 0x37, modifierFlags: 0x0008)
+        editor.typedFocusLost()
+        editor.typedModifiersChanged(keyCode: 0x37, modifierFlags: 0)
+        #expect(caption(editor, .key(3)) == .presses("⌃"))
+        // Flags with no device bits, as another program may post them, are the left modifiers.
+        editor.select(.key(2))
+        editor.typed(keyCode: 0x01, modifierFlags: 1 << 18 | 1 << 17)
+        #expect(caption(editor, .key(2)) == .presses("⌃⇧S"))
+        // Keypad = has no usage the keyboard takes.
+        editor.typed(keyCode: 0x51, modifierFlags: 0)
+        #expect(editor.notice == .keyNotTaken)
+    }
+
+    @Test func the8890sExtensionsAreSetPerReportID() async {
+        let editor = editor()
+        connection.continuation.yield(.connected(Self.k8890))
+        await settle(editor) { editor.isReady }
+        editor.chooseArrangement(keys: 6, columns: 3, knobs: 1, quarterTurns: 0)
+        #expect(options.known == [.k8890(usb: Self.k8890.usb, reportID: 3)])
+        guard case .k8890(3, true, let extensions)? = editor.keyboardSettings.first?.kind else {
+            Issue.record("no 8890 settings")
+            return
+        }
+        #expect(extensions.map(\.availability) == [.tested, .tested])
+        #expect(extensions.map(\.isOn) == [true, true])
+        #expect(editor.mediaChoices.count == 21)
+
+        let id = editor.keyboardSettings[0].id
+        editor.setExtension(.mediaKeys, false, for: id)
+        editor.setExtension(.functionKeys, false, for: id)
+        #expect(editor.mediaChoices.count == 6)
+        #expect(editor.moreKeys.isEmpty)
+        editor.setPreventsLightingKeyRepeat(false, for: id)
+        #expect(!editor.preventsLightingKeyRepeat)
+        #expect(options.kept[.k8890(usb: Self.k8890.usb, reportID: 3)]?.mediaKeys == false)
+    }
+
+    /// The 1189:8840 of issue #3: type 77, legacy records.
+    @Test func anUntriedTypeIsReadInTheFormatItAnswers() async throws {
+        device.identity = KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77)
+        device.answeringFormats = [.legacy]
+        let editor = editor()
+        connection.continuation.yield(.connected(Self.k8840))
+        await settle(editor) { editor.isReady && device.reads > 0 }
+        let info = try #require(editor.keyboardInfo)
+        #expect(info.commands == .legacy)
+        #expect(info.communication?.choice == .automatic)
+        #expect(info.communication?.inUse == .legacy)
+        #expect(info.communication?.settlement == .answered)
+        #expect(editor.notice == .untestedFirmware(type: 77))
+
+        // Chosen in Keyboard Information: read again at once, in the standard records.
+        let reads = device.reads
+        await editor.setCommunication(.standard)
+        await settle(editor) { editor.isReady && device.reads > reads }
+        #expect(editor.keyboardInfo?.commands == .standard)
+        #expect(editor.keyboardInfo?.communication?.settlement == .chosen)
+        #expect(options.kept[.identified(usb: Self.k8840.usb, identity: device.identity!)]?.recordFormat == .standard)
+    }
+
+    @Test func changingTheCommunicationAsksFirstWithChangesNotSaved() async {
+        let editor = await standardKeyboard()
+        editor.select(.key(1))
+        editor.press(Self.a)
+        await editor.setCommunication(.legacy)
+        #expect(editor.pendingSwitch == .communication(.legacy))
+        #expect(editor.keyboardInfo?.communication?.choice == .automatic)
+        await editor.confirmSwitch()
+        await settle(editor) { editor.isReady }
+        #expect(editor.keyboardInfo?.commands == .legacy)
+        #expect(!editor.hasUnsavedChanges)
+    }
+
+    @Test func aReadThatFailsInAGuessedFormatPointsAtTheChoice() async {
+        device.identity = KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77)
+        device.answeringFormats = []
+        device.failRead = .noReply
+        let editor = editor()
+        connection.continuation.yield(.connected(Self.k8840))
+        await settle(editor) { editor.isReady && editor.notice != nil }
+        #expect(editor.notice == .readFailedTryOtherFormat)
+        #expect(editor.keyboardInfo?.communication?.settlement == .unanswered)
+    }
+
+    /// The 514C:8850 read in legacy records answers fewer than asked: in a chosen format that points at the choice, not
+    /// at the controls left unread.
+    @Test func aShortReadInAChosenFormatPointsAtTheChoice() async {
+        let editor = await standardKeyboard()
+        device.unread = [.key(number: 6)]
+        let reads = device.reads
+        await editor.setCommunication(.legacy)
+        await settle(editor) { editor.isReady && device.reads > reads && editor.notice != nil }
+        #expect(editor.notice == .readFailedTryOtherFormat)
+        #expect(editor.keyboardInfo?.communication?.settlement == .chosen)
+
+        // By the type again, the same short read is only that.
+        await editor.setCommunication(.automatic)
+        await settle(editor) { editor.isReady && editor.keyboardInfo?.communication?.settlement == .byType }
+        await editor.read()
+        #expect(editor.notice == .readIncomplete)
+    }
+
+    /// Trying a setting on the simulator changes no real keyboard's: the simulated keyboard is listed apart, with
+    /// options of its own that are never saved.
+    @Test func theSimulatorsOptionsAreItsOwn() async throws {
+        let model = KeyboardModel.identified(usb: Self.k8840.usb, identity: KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77))
+        options.known = [model]
+        connection.initial = .simulated(Self.simulated8890)
+        device.identity = KeyboardIdentity(keyCount: 3, knobCount: 1, type: 77)
+        device.answeringFormats = [.legacy]
+        let editor = editor()
+        connection.continuation.yield(.connected(Self.k8840))
+        await settle(editor) { editor.isReady && device.reads > 0 }
+        #expect(editor.keyboardSettings.map(\.id) == [model.storageKey, "simulator:" + model.storageKey])
+        #expect(editor.keyboardSettings.map(\.isConnected) == [false, true])
+        #expect(options.known == [model])
+
+        let reads = device.reads
+        await editor.setCommunication(.standard)
+        await settle(editor) { editor.isReady && device.reads > reads }
+        #expect(editor.keyboardInfo?.communication?.settlement == .chosen)
+        #expect(editor.keyboardInfo?.commands == .standard)
+        #expect(options.kept.isEmpty)
+        guard case .identified(_, _, _, let real)? = editor.keyboardSettings.first?.kind else {
+            Issue.record("no settings for the real keyboard")
+            return
+        }
+        #expect(real.choice == .automatic)
+        // The real keyboard's own entry is set apart, and saved.
+        await editor.setCommunication(.legacy, for: model.storageKey)
+        #expect(options.kept[model]?.recordFormat == .legacy)
+        #expect(editor.keyboardInfo?.commands == .standard)
     }
 }
